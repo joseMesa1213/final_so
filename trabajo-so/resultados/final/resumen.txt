@@ -1,0 +1,2 @@
+verify: código de salida 0, 412 s
+verify: código de salida 0. Arranque desde un clon simulado (etiquetas user_home_t restauradas con restorecon -F), sin chcon manual; el motor reetiquetó a container_file_t por la opción z.

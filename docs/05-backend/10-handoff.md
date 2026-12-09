@@ -6,9 +6,7 @@ Where the backend stands and what the next person needs to know. The plan is in 
 
 ## State
 
-Stories BE1 to BE5 and the image upload are merged to `main`. BE6 to BE9 are open as pull requests #13 to #16 and wait for review. BE10 has not started.
-
-#13, #14 and #15 each branch from `main` and each add a router to `smarthive/api/app.py`. Merge them in order and run `git merge origin/main` into the next branch each time; the conflict is the router list and is trivial. #16 is stacked on #15, so retarget it to `main` after #15 merges.
+Stories BE1 to BE9 and the image upload are merged to `main` (BE6 to BE9 came in as pull requests #13 to #16). The live demo (`demo/`) runs the whole stack with simulated nodes. BE10, the 48-hour soak, has not started.
 
 ## Layout
 

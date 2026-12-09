@@ -77,15 +77,44 @@ Estas latencias **no miden la API**. Están dominadas por los ciclos de los proc
 
 Por eso varían mucho entre corridas: en una corrida de la línea base del 2026-11-20, la alerta de Varroa tardó 161 s. Ninguna está cerca de un umbral que haga fallar `verify`.
 
+## Después del paso 4: SELinux y condición de carrera
+
+Dos arreglos fuera del refactor (commits `cca8cc0` y `7dce6db`):
+
+| | base | refactor | paso 4 |
+|---|---|---|---|
+| Pruebas de integración | 112 pasan, 11 fallan | 113 pasan, 10 fallan | **123 pasan, 0 fallan** (1 omitida) |
+| Duración de la batería de integración | 296 s | 296 s | **80 s** |
+| `test_node_images` (10 corridas) | falla al azar (1 de 10; 2 de 2 en la línea base) | — | 10 de 10 |
+| Demo en un clon nuevo con SELinux | mosquitto y caddy en bucle de reinicios; hace falta `chcon` a mano | igual | arranca sola |
+
+**Prueba final de reproducibilidad (`final/`):** se devolvieron las etiquetas por defecto a los archivos (`restorecon -F`) y se levantó la demo desde cero (`down -v`, `up -d`), sin ningún arreglo manual. Todos los servicios arrancaron y `verify` dio **138/138**. La suma de los picos de RAM fue de 708 MiB, igual que en `refactor`.
+
+La batería tardaba 296 s porque cada una de las pruebas del broker esperaba 120 s a un mosquitto que nunca arrancaba. Con la opción `z`, el motor de contenedores reetiqueta los archivos montados como `container_file_t` y el broker los puede leer.
+
+**Cómo se reprodujo el problema y su arreglo:**
+
+```text
+$ restorecon -F infra/caddy/Caddyfile infra/mosquitto/mosquitto.conf infra/mosquitto/acl
+$ ls -Z ...                           -> user_home_t   (como en un clon recién descargado)
+$ docker compose up -d                (sin la opción z)
+caddy      | reading config from file: open /etc/caddy/Caddyfile: permission denied
+mosquitto  | Error: Unable to open config file '/mosquitto/config/mosquitto.conf'.   -> Exited (3)
+$ docker compose up -d                (con :ro,z en los montajes)
+$ ls -Z ...                           -> container_file_t, puesto por el motor
+caddy: Up, mosquitto: Up, dashboard HTTP 200
+```
+
 ## Hallazgos
 
-1. **SELinux y montajes de contenedores.** Con Podman rootless y SELinux en modo Enforcing, los archivos del repositorio tienen la etiqueta `user_home_t` y los temporales `user_tmp_t`. Un contenedor (con el dominio `container_t`) no puede leer ninguno de los dos. Esto afecta a mosquitto y caddy en la demo y a 10 pruebas de integración. En el CI del proyecto (Ubuntu, sin SELinux) no se nota.
+1. **SELinux y montajes de contenedores.** Con Podman rootless y SELinux en modo Enforcing, los archivos del repositorio tienen la etiqueta `user_home_t` y los temporales `user_tmp_t`. Un contenedor (con el dominio `container_t`) no puede leer ninguno de los dos. Esto afectaba a mosquitto y caddy en la demo y a 10 pruebas de integración. En el CI del proyecto (Ubuntu, sin SELinux) no se nota. **Arreglado** con la opción `z` (ver arriba).
 2. **Condición de carrera en `test_node_images`.**
    - La cámara simulada nombra cada cuadro con un **UUIDv7**, que se ordena por milisegundo, pero dentro del mismo milisegundo el orden es aleatorio.
    - La prueba toma dos fotos seguidas (avispón y abejas) en el mismo milisegundo, y el filtro las procesa en orden de nombre.
    - Más o menos la mitad de las veces procesa primero la de abejas. Como todavía no se había guardado ninguna foto, la marca `periodic` en lugar de `sample`, y la prueba falla.
    - Falló en la línea base y pasó después del refactor sin que se tocara ese código.
-3. **Prueba dependiente de la hora en `test_anomalies`.** Fija `NOW = datetime.now()` al importar el archivo, mientras el motor de reglas usa la hora de la base de datos. Falló 1 de 10 veces, igual en la base y en el refactor.
+   - **Arreglado**: cada foto se procesa antes de tomar la siguiente.
+3. **Prueba dependiente de la hora en `test_anomalies`.** Fija `NOW = datetime.now()` al importar el archivo, mientras partes del sistema usan `now()` de la base de datos. Falló 1 de 10 veces, igual en la base y en el refactor. **Sin arreglar**: no se capturó el error de esa corrida y no se quiso adivinar la causa.
 4. **Dependencia invertida en el original.** El motor de alertas (`alerts/store.py`) importaba `Db` de la capa HTTP (`api.deps`). Tras el refactor depende solo del protocolo `Executor`.
 
 ## Limitaciones

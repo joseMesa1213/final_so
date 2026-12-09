@@ -136,7 +136,7 @@ Scrum Master: Diego Alejandro Vasquez. Product Owner: Adrien Cubilla. We work in
 - [ ] Client interview: [30 open questions](docs/01-requirements/elicitation-matrix.md) still pending
 - [ ] Camera model selected, real board backgrounds captured
 - [ ] Node software running on the Pi
-- [ ] End-to-end demo: node → server → dashboard → alert
+- [x] End-to-end demo: node → server → dashboard → alert, with simulated nodes running the real node code ([demo](demo/README.md))
 
 The full plan, including work that is proposed but not designed yet, is in the [roadmap](docs/roadmap.md).
 

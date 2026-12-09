@@ -6,13 +6,17 @@ Status: Compose stack runs (db, migrate, ingest, worker, api, caddy, mosquitto, 
 
 ```text
 infra/
-├── compose.yaml          Services; profiles `dev` and `field`
-├── .env.example          Every variable a service needs, with dummy values
-├── mosquitto/            mosquitto.conf, ACL file template
-├── postgres/             Init scripts (TimescaleDB extension)
-├── caddy/                Reverse proxy config
-├── pki/                  Scripts to create the local CA and device certificates (no keys in git)
-└── contracts/            JSON Schemas for every MQTT payload, the single source of truth
+├── docker-compose.yml        Services: db, migrate, ingest, worker, api, caddy, mosquitto, mailpit
+├── docker-compose.neon.yml   Override: managed Postgres (Neon) instead of the local db
+├── .env.example              Every variable a service needs, with dummy values
+├── mosquitto/                mosquitto.conf and the per-node ACL file
+├── caddy/                    Reverse proxy config (Caddyfile)
+└── pki/                      Scripts to create the local CA and device certificates (no keys in git)
+```
+
+The MQTT payload contracts are Pydantic models in `backend/src/smarthive/contracts/`. The TimescaleDB extension and the schema are created by the Alembic migrations (`smarthive migrate`).
+
+On hosts with SELinux (Fedora, RHEL) the bind mounts carry the `z` option, so the engine relabels the config files and the containers may read them.
 ```
 
 ## Running the stack
