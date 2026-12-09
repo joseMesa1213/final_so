@@ -111,4 +111,5 @@ cd backend && .venv/bin/python ../trabajo-so/scripts/openapi.py | diff ../trabaj
 ## Informe y resultados
 
 - Informe técnico: [`INFORME.md`](INFORME.md)
+- Guion de la sustentación: [`GUION.md`](GUION.md)
 - Datos y comparación completa: [`resultados/README.md`](resultados/README.md)
