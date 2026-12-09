@@ -42,8 +42,8 @@ services:
     ports:
       - "8883:8883"
     volumes:
-      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
-      - ./mosquitto/acl:/mosquitto/config/acl:ro
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro,z
+      - ./mosquitto/acl:/mosquitto/config/acl:ro,z
       # the broker's own certificate only (see x-backend volumes)
       - {type: bind, source: ./pki/ca.crt, target: /mosquitto/certs/ca.crt, read_only: true, bind: {create_host_path: false}}
       - {type: bind, source: ./pki/broker.crt, target: /mosquitto/certs/broker.crt, read_only: true, bind: {create_host_path: false}}
@@ -116,7 +116,7 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro,z
     depends_on:
       - api
       - frontend

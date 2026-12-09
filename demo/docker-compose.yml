@@ -55,8 +55,8 @@ services:
     ports:
       - "8883:8883"
     volumes:
-      - ../infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
-      - ../infra/mosquitto/acl:/mosquitto/config/acl:ro
+      - ../infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro,z
+      - ../infra/mosquitto/acl:/mosquitto/config/acl:ro,z
       - pki:/mosquitto/certs:ro
       - mosquitto_data:/mosquitto/data
     depends_on:
@@ -142,7 +142,7 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ../infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro,z
     depends_on:
       - api
       - frontend
@@ -185,7 +185,7 @@ services:
     volumes:
       - pki:/pki:ro
       - /var/run/docker.sock:/var/run/docker.sock
-      - ./report:/report
+      - ./report:/report:z
     depends_on:
       simulator:
         condition: service_started

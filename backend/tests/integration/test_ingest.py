@@ -124,7 +124,7 @@ async def test_end_to_end_through_mosquitto(engine: AsyncEngine, db_url: str, tm
     broker = (
         DockerContainer(MOSQUITTO_IMAGE)
         .with_exposed_ports(1883)
-        .with_volume_mapping(str(conf), "/mosquitto/config/mosquitto.conf")
+        .with_volume_mapping(str(conf), "/mosquitto/config/mosquitto.conf", "ro,z")  # z: SELinux relabel
     )
     with broker:
         wait_for_logs(broker, "mosquitto version .* running")

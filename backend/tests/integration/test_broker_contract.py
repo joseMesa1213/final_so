@@ -83,9 +83,13 @@ def broker(pki: Pki) -> Iterator[tuple[str, int]]:
     container = (
         DockerContainer(MOSQUITTO_IMAGE)
         .with_exposed_ports(8883)
-        .with_volume_mapping(str(INFRA / "mosquitto" / "mosquitto.conf"), "/mosquitto/config/mosquitto.conf")
-        .with_volume_mapping(str(INFRA / "mosquitto" / "acl"), "/mosquitto/config/acl")
-        .with_volume_mapping(str(pki.dir), "/mosquitto/certs")
+        # "z": on hosts with SELinux (Fedora, RHEL) the engine relabels the files so the container may read
+        # them; elsewhere it is ignored. Without it the broker cannot open its config: Permission denied.
+        .with_volume_mapping(
+            str(INFRA / "mosquitto" / "mosquitto.conf"), "/mosquitto/config/mosquitto.conf", "ro,z"
+        )
+        .with_volume_mapping(str(INFRA / "mosquitto" / "acl"), "/mosquitto/config/acl", "ro,z")
+        .with_volume_mapping(str(pki.dir), "/mosquitto/certs", "ro,z")
     )
     with container:
         wait_for_logs(container, "mosquitto version .* running")
