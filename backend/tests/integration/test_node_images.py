@@ -46,7 +46,11 @@ async def test_kept_frames_go_up_as_the_node_sends_them(
         filt = FrameFilter(
             node, tmp_path / "frames", tmp_path / "images", box, Retention(RetentionRule(sample_rate=1))
         )
+        # One frame at a time: frame ids are UUIDv7, ordered by millisecond but random within one, and the
+        # filter takes frames in name order. Two shots in the same millisecond came out in either order, and
+        # with "bees" first nothing had been kept yet, so it was kept as "periodic", not "sample".
         camera.shoot("hornet")
+        filt.process()
         camera.shoot("bees")  # kept only because sample_rate=1
         filt.process()
         rows = box.pending_images()
