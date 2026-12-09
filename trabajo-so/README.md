@@ -106,6 +106,12 @@ DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock TESTCONTAINERS_RYUK_DISAB
 trabajo-so/scripts/medir.sh <etiqueta>                   # verify + muestreo de CPU y RAM cada 5 s
 python3 trabajo-so/scripts/resumir.py base <etiqueta>    # tabla comparativa
 cd backend && .venv/bin/python ../trabajo-so/scripts/openapi.py | diff ../trabajo-so/resultados/base/openapi.json -
+
+# corrida completa desde cero (down -v, up --build, 5 min de calentamiento, medir.sh);
+# con un ref de git la hace sobre ese commit en un worktree aparte
+trabajo-so/scripts/corrida.sh final-4            # código actual
+trabajo-so/scripts/corrida.sh base-4 base-original
+python3 trabajo-so/scripts/agrupar.py base=base-2,base-3 final=final-2,final-3   # media ± desviación por grupo
 ```
 
 ## Informe y resultados
@@ -113,3 +119,4 @@ cd backend && .venv/bin/python ../trabajo-so/scripts/openapi.py | diff ../trabaj
 - Informe técnico: [`INFORME.md`](INFORME.md)
 - Guion de la sustentación: [`GUION.md`](GUION.md)
 - Datos y comparación completa: [`resultados/README.md`](resultados/README.md)
+- Diapositivas: [`SmartHive-SO.pptx`](SmartHive-SO.pptx)

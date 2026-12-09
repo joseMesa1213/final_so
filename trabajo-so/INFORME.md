@@ -84,7 +84,8 @@ Comparamos tres estados del mismo repositorio, en la misma máquina y con el mis
 1. **Contrato HTTP.** Un script (`trabajo-so/scripts/openapi.py`) genera el esquema OpenAPI completo de la API: 38 rutas y 39 modelos, con parámetros, tipos y respuestas. El de antes y el de después se comparan con `diff`. Si son idénticos, ningún cliente puede notar el cambio.
 2. **Calidad.** Linter y formato (`ruff`), tipos estáticos en modo estricto (`mypy --strict`), 113 pruebas unitarias y 124 pruebas de integración contra PostgreSQL y Mosquitto reales en contenedores.
 3. **Sistema completo.** El verificador de la demo hace 138 comprobaciones de punta a punta: ingesta, alertas, correo, caída del broker, caída del ingestor, reinicio de la API, backup y restauración, *rate limit* y límite de subida. Mientras tanto, `trabajo-so/scripts/medir.sh` muestrea cada 5 s la CPU y la memoria del cgroup de cada contenedor.
-4. **Intermitencia.** Las pruebas sospechosas se corrieron 10 veces sobre el código original y 10 sobre el corregido.
+4. **Repetición.** 7 corridas completas: 3 del código original y 4 del nuevo. Las últimas 4 se hicieron intercaladas (original, nuevo, original, nuevo) con `trabajo-so/scripts/corrida.sh`: stack limpio, 300 s de espera y verificador. Se resumen con media, desviación estándar y rango (`agrupar.py`).
+5. **Intermitencia.** Las pruebas sospechosas se corrieron 10 veces sobre el código original y 10 sobre el corregido.
 
 ## 4. Resultados
 
@@ -128,25 +129,41 @@ El porcentaje de CPU es sobre un núcleo. La tabla completa está en `trabajo-so
 
 **Análisis de la CPU de la API.** La media sube de 2,8 % a 5,0 %, y no lo dejamos pasar sin explicación. Toda la diferencia sale de **dos muestras** de los últimos 15 s del verificador. En esa fase se reinicia la API, con lo que Python vuelve a cargar todos los módulos, y se prueban seis inicios de sesión fallidos. Cada uno calcula un hash **Argon2id**, un algoritmo diseñado a propósito para consumir mucha CPU y memoria y así frenar los ataques de fuerza bruta. Los picos aparecen en las dos corridas en ese mismo momento: 30,5 % y 23,9 % en la base, 84,5 % y 131,1 % en el refactor.
 
-Como el muestreo toma una foto cada 5 s, la altura del pico depende de en qué instante cae la foto: es un efecto de **muestreo**, no un cambio de comportamiento. **Sin esa fase**, la API consume 2,19 % en la base y 2,39 % en el refactor. Son 0,2 puntos sobre un núcleo con una sola corrida por versión: es ruido. Era lo esperable, porque el SQL es el mismo y el refactor solo agrega unas pocas llamadas a funciones por petición.
+Como el muestreo toma una foto cada 5 s, la altura del pico depende de en qué instante cae la foto: es un efecto de **muestreo**, no un cambio de comportamiento. **Sin esa fase**, en esa primera corrida la API consume 2,19 % en la base y 2,39 % en el refactor: 0,2 puntos sobre un núcleo. Las corridas repetidas (abajo) confirman que es ruido. Era lo esperable, porque el SQL es el mismo y el refactor solo agrega unas pocas llamadas a funciones por petición.
 
-**Latencias.** La alerta de Varroa tardó 36 s en la base, 68 s en el refactor y 52 s en la versión final. En otra corrida de la línea base había tardado 161 s. Estas latencias no miden la API: las dominan el ciclo de 15 s del worker y el azar del simulador, que decide cuándo aparece cada plaga. El correo de la alerta de avispón tardó 30,4, 30,4 y 28,4 s.
+**Corridas repetidas: dos tandas y comparación controlada.** Al repetir, la CPU de *todos* los servicios bajó más o menos a la mitad entre la primera tanda (3 corridas) y la segunda (4 corridas), en las dos versiones por igual. Por ejemplo, el simulador pasó de ~22 % a ~11 %, y su código es idéntico en ambas. Lo que cambió fue el entorno de la máquina, probablemente la frecuencia de la CPU o el perfil de energía, porque el porcentaje que reporta el cgroup es tiempo de CPU sobre tiempo real. Por eso la comparación válida es dentro de la segunda tanda, intercalada y con el mismo protocolo:
+
+| Métrica (2.ª tanda) | Original (n=2) | Nuevo (n=2) |
+|---|---|---|
+| CPU media de la API sin la fase final | **1,16 ± 0,04 %** | **1,13 ± 0,01 %** |
+| CPU media total de los servicios | 17,7 ± 0,3 % | 16,9 ± 0,7 % |
+| Suma de picos de RAM | 693,5 ± 0,4 MiB | 692,1 ± 3,9 MiB |
+
+**El refactor no cambia el consumo de recursos**: la diferencia es menor que la variación entre corridas de una misma versión. El detalle de las 7 corridas está en `trabajo-so/resultados/README.md`.
+
+**Latencias.** La alerta de Varroa tardó 36 s en la base, 68 s en el refactor y 52 s en la versión final. En otra corrida de la línea base había tardado 161 s. Estas latencias no miden la API: las dominan el ciclo de 15 s del worker y el azar del simulador, que decide cuándo aparece cada plaga. La imagen del avispón tardó en aparecer 2 y 4 s en el original y 8 y 8 s en el nuevo, en la segunda tanda, y el correo, que la adjunta, sigue la misma tendencia. No la atribuimos al refactor por tres razones:
+- la ruta de imágenes no cambió: `images.py` solo cambió un import y la miniatura se movió de carpeta sin tocar su contenido;
+- el verificador mide en saltos de 2 s;
+- con todas las corridas, los rangos se solapan (2–10 s y 8–14 s).
+
+Es una diferencia observada y **no concluyente**.
+
+**Una comprobación intermitente del verificador.** En una corrida del código original, el verificador dio 137/138 al comprobar que «el broker conserva la cola mientras el ingestor está caído». **No se perdieron datos.** Los logs de mosquitto muestran que restauró la sesión persistente del ingestor y le entregó los mensajes que se acumularon mientras estuvo caído, y las lecturas están en la base. La causa está en el verificador: cuenta las lecturas de una ventana de 28 s y exige 3, pero los nodos envían cada 10 s, así que según la fase entran 3 o solo 2. Esta vez la tercera quedó fuera por 27 ms.
 
 ## 5. Limitaciones
 
-- **Una corrida por versión.** Las conclusiones sobre CPU y latencia son de orden de magnitud, no de décimas.
+- **Pocas repeticiones.** La comparación controlada usa 2 corridas por versión. Alcanza para descartar diferencias grandes, no para detectar diferencias muy pequeñas. Las 7 corridas se hicieron en dos tandas con condiciones distintas de la máquina.
 - **Muestreo cada 5 s.** No captura bien los picos cortos, como el de Argon2.
 - **Hardware.** Todo corre en un portátil con nodos simulados, no en una Raspberry Pi real. El proyecto original plantea una prueba de estabilidad de 48 h que no hicimos: nuestras corridas duran unos 7 min.
 - **Alcance del refactor.** 4 de 12 grupos de rutas están en capas. Las otras 8 (imágenes, exportaciones, autenticación, perfil, registro del apicultor, lecturas, WebSocket y salud) siguen con el estilo anterior.
 - **Una prueba sigue siendo intermitente.** `test_anomalies` fija la hora al importar el archivo y falló 1 de 10 veces, igual en la base y en el refactor. No capturamos la traza de esa falla y preferimos no adivinar la causa.
-- **Condiciones distintas.** En la línea base el stack llevaba unos 7 min arriba y antes hubo pruebas en paralelo. En las demás corridas se esperó tras el arranque sin otra carga.
 
 ## 6. Conclusiones
 
 1. **El refactor no cambió el comportamiento.** El contrato HTTP es idéntico byte a byte, las 138 comprobaciones de punta a punta pasan y el consumo de recursos queda dentro del ruido. El backend quedó organizado por responsabilidades, con dependencias en un solo sentido.
 2. **El problema de reproducibilidad era de control de acceso, no del código.** Con SELinux, los permisos Unix no alcanzan: importa la etiqueta del archivo. La opción `z` lo resuelve dentro del repositorio, sin apagar el confinamiento. Las pruebas pasaron de 11 fallas a 0 y la demo arranca en un clon nuevo sin pasos manuales.
-3. **Medir obliga a explicar.** El aumento aparente de CPU de la API resultó ser un efecto de muestreo sobre un pico que ya existía (Argon2). Sin la línea base y la serie temporal, habríamos atribuido al refactor un costo que no tiene.
-4. **Las pruebas intermitentes suelen ser problemas de tiempo.** Las dos que encontramos dependían del reloj: la resolución de milisegundos de UUIDv7 y una hora fijada al importar el archivo.
+3. **Medir obliga a explicar.** El aumento aparente de CPU de la API resultó ser un efecto de muestreo sobre un pico que ya existía (Argon2). Al repetir, apareció además un efecto del entorno que afectaba a todos los servicios por igual. Solo la comparación intercalada y controlada permitió concluir que el consumo es el mismo (1,16 % contra 1,13 %).
+4. **Las pruebas intermitentes suelen ser problemas de tiempo.** Las tres que encontramos dependían del reloj: la resolución de milisegundos de UUIDv7, una hora fijada al importar el archivo y una ventana de 28 s que contiene 2 o 3 lecturas de un ciclo de 10 s según la fase.
 
 **Trabajo futuro:**
 - pasar a capas las 8 rutas restantes;

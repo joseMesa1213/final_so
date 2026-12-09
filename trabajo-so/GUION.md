@@ -119,11 +119,11 @@ Mostrar las tablas de `trabajo-so/resultados/README.md` o del informe.
 
 > **Calidad.** Las pruebas de integración pasaron de 112 a **123 de 123**, y tardan **80 s en lugar de 296**: las del broker esperaban 120 s a un mosquitto que nunca arrancaba. El verificador de punta a punta da **138 de 138** en las tres versiones.
 >
-> **Recursos.** La memoria total va de 728 a 708 MiB. La CPU media de la API pareció subir de 2,8 % a 5 %, y lo investigamos. Toda la diferencia está en dos muestras del final del verificador: ahí se reinicia la API y se prueban seis inicios de sesión fallidos. Cada uno calcula un hash **Argon2**, que gasta CPU a propósito para frenar la fuerza bruta. Como medimos una foto cada 5 s, la altura del pico depende de cuándo cae la foto. Sin esa fase, 2,19 % contra 2,39 %: ruido.
+> **Recursos.** Hicimos 7 corridas completas. En la primera, la CPU de la API pareció subir de 2,8 % a 5 %, y lo investigamos. Era el pico del final del verificador: se reinicia la API y se prueban seis inicios de sesión fallidos, cada uno con un hash **Argon2**, que gasta CPU a propósito para frenar la fuerza bruta. Como medimos una foto cada 5 s, la altura del pico depende de cuándo cae la foto. Al repetir apareció otra cosa: la CPU de *todos* los servicios bajó a la mitad entre una tanda y otra, en las dos versiones por igual. Era el entorno de la máquina, no el código. Por eso comparamos en una tanda controlada e intercalada: la API consume **1,16 % contra 1,13 %** y la RAM **693 contra 692 MiB**. El refactor no cambia el consumo.
 >
-> **Hallazgo.** Una prueba fallaba al azar. Las fotos se nombran con UUIDv7, que se ordena por milisegundo, pero dentro de un mismo milisegundo el orden es aleatorio. Dos fotos en el mismo milisegundo salían en cualquier orden: una condición de carrera por la resolución del reloj. Antes fallaba 1 de cada 10 veces; ahora pasa 10 de 10.
+> **Hallazgo.** El verificador del original falló una vez al decir que «se perdieron datos» cuando el ingestor se reinicia. Revisamos los logs del broker y la base: no se perdió nada. Contaba lecturas de un ciclo de 10 s en una ventana de 28 s, y según la fase entran 3 o 2. Esta vez la tercera quedó fuera por 27 ms. Otro hallazgo: una prueba fallaba al azar. Las fotos se nombran con UUIDv7, que se ordena por milisegundo, pero dentro de un mismo milisegundo el orden es aleatorio. Dos fotos en el mismo milisegundo salían en cualquier orden: una condición de carrera por la resolución del reloj. Antes fallaba 1 de cada 10 veces; ahora pasa 10 de 10.
 >
-> **Limitaciones.** Hicimos una corrida por versión, en un portátil y no en la Raspberry Pi. Pasamos a capas 4 de los 12 grupos de rutas. Queda una prueba intermitente cuya causa no confirmamos.
+> **Limitaciones.** Hicimos pocas repeticiones (2 por versión en la tanda controlada), en un portátil y no en la Raspberry Pi. Pasamos a capas 4 de los 12 grupos de rutas. Queda una prueba intermitente cuya causa no confirmamos.
 >
 > **Conclusión.** El refactor no cambió el comportamiento. El problema de reproducibilidad era de control de acceso, no de código. Y medir con línea base evitó que le atribuyéramos al refactor un costo que no tiene.
 
@@ -151,7 +151,7 @@ Mostrar las tablas de `trabajo-so/resultados/README.md` o del informe.
 - *¿Cómo saben que el refactor no cambió nada?* Por cuatro evidencias: el esquema OpenAPI es idéntico byte a byte, las mismas pruebas pasan, el verificador da 138/138 y el consumo está dentro del ruido.
 
 **P5 (resultados)**
-- *¿Por qué una sola corrida?* Por tiempo: cada una tarda unos 7 min más el arranque. Por eso concluimos en orden de magnitud y lo declaramos como limitación.
+- *¿Por qué compararon solo la segunda tanda?* Porque entre tandas la CPU de todos los servicios cambió por igual, incluido el simulador, cuyo código es idéntico: era el entorno de la máquina. Dentro de la segunda tanda las corridas se intercalaron (original, nuevo, original, nuevo) con el mismo protocolo, así que la diferencia que quede es atribuible al código. Y no quedó ninguna.
 - *¿Por qué varían tanto las latencias?* No miden la API: las domina el ciclo de 15 s del worker y el azar del simulador, que decide cuándo aparece cada plaga.
 - *¿Qué es Argon2 y por qué gasta tanta CPU?* Es una función de hash de contraseñas diseñada para ser lenta y usar mucha memoria. Así, probar millones de contraseñas cuesta muchísimo. Seis intentos fallidos generan un pico visible.
 

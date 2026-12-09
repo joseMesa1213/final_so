@@ -4,7 +4,7 @@ Comparamos el sistema **antes** del refactor del backend (`base`, etiqueta git `
 
 **Pregunta:** ¿el refactor cambió el comportamiento, la calidad o el consumo de recursos del sistema?
 
-**Respuesta corta:** no. El contrato HTTP es idéntico byte a byte, el sistema completo pasa las mismas 138 comprobaciones y el consumo de CPU y memoria queda dentro del ruido de medición.
+**Respuesta corta:** no. El contrato HTTP es idéntico byte a byte, el sistema completo pasa las mismas 138 comprobaciones y, en la comparación controlada de corridas repetidas, el consumo de CPU y memoria es igual (CPU de la API 1,16 % contra 1,13 %; RAM 693,5 contra 692,1 MiB).
 
 ## Metodología
 
@@ -17,7 +17,7 @@ Comparamos el sistema **antes** del refactor del backend (`base`, etiqueta git `
 
 Entorno: Fedora 44 (kernel 7.2), Podman 5.8 rootless con SELinux en modo Enforcing, 16 CPU, 30 GiB de RAM, Python 3.14.
 
-## Comparación
+## Primera comparación (una corrida por versión)
 
 ### Contrato y calidad
 
@@ -77,6 +77,58 @@ Estas latencias **no miden la API**. Están dominadas por los ciclos de los proc
 
 Por eso varían mucho entre corridas: en una corrida de la línea base del 2026-11-20, la alerta de Varroa tardó 161 s. Ninguna está cerca de un umbral que haga fallar `verify`.
 
+## Corridas repetidas (7 en total)
+
+Para no depender de una sola corrida, se hicieron 4 más con `trabajo-so/scripts/corrida.sh`. Cada una parte de un stack limpio, espera 300 s tras quedar sana la API y luego corre `verify`. Se intercalaron versiones para que una deriva de la máquina no favoreciera a ninguna: `base-2`, `final-2`, `base-3`, `final-3`.
+
+- **Original** (código `base-original`): `base`, `base-2`, `base-3`.
+- **Nuevo** (backend refactorizado): `refactor`, `final`, `final-2`, `final-3`. `final` difiere de `refactor` solo en la opción `z` y en la prueba arreglada; el backend es el mismo.
+
+Comparación: `python3 trabajo-so/scripts/agrupar.py original=base,base-2,base-3 nuevo=refactor,final,final-2,final-3`.
+
+### Por corrida
+
+| | base | base-2 | base-3 | refactor | final | final-2 | final-3 |
+|---|---|---|---|---|---|---|---|
+| verify aprobados | 138 | **137** | 138 | 138 | 138 | 138 | 138 |
+| CPU media api (%) | 2.8 | 1.9 | 3.6 | 5.0 | 3.9 | 2.2 | 2.6 |
+| CPU media api sin últimos 20 s (%) | 2.2 | 1.2 | 1.1 | 2.4 | 2.8 | 1.1 | 1.1 |
+| CPU media total de los servicios (%) | 30.7 | 17.5 | 17.9 | 32.5 | 31.6 | 16.4 | 17.4 |
+| Suma de picos de RAM (MiB) | 728 | 694 | 693 | 708 | 708 | 695 | 689 |
+| Imagen del avispón visible (s) | 10.1 | 2.0 | 4.0 | 14.1 | 10.1 | 8.0 | 8.0 |
+| Correo del avispón (s) | 30.4 | 24.2 | 14.2 | 30.4 | 28.4 | 28.2 | 26.2 |
+| Alerta de Varroa (s) | 36.2 | 106.4 | 116.4 | 68.3 | 52.3 | 102.4 | 106.4 |
+
+### Efecto del entorno: dos tandas distintas
+
+La CPU de **todos** los servicios cae más o menos a la mitad entre las 3 primeras corridas (`base`, `refactor`, `final`) y las 4 siguientes, en las dos versiones por igual:
+
+| Servicio | 1.ª tanda | 2.ª tanda |
+|---|---|---|
+| simulator | ~22 % | ~11 % |
+| db | ~3,0 % | ~1,7 % |
+| worker | ~2,0 % | ~0,9 % |
+
+El código del simulador es idéntico en las dos versiones, así que lo que cambió fue el entorno de la máquina: probablemente la frecuencia de la CPU o el perfil de energía del portátil, ya que el porcentaje de `podman stats` es tiempo de CPU sobre tiempo real. Por eso **la comparación válida es dentro de la segunda tanda**, que se hizo intercalada y con el mismo protocolo.
+
+### Comparación controlada (2.ª tanda, intercalada)
+
+| Métrica | Original (`base-2`, `base-3`) | Nuevo (`final-2`, `final-3`) |
+|---|---|---|
+| CPU media api sin últimos 20 s (%) | **1,16 ± 0,04** | **1,13 ± 0,01** |
+| CPU media total de los servicios (%) | 17,7 ± 0,3 | 16,9 ± 0,7 |
+| Suma de picos de RAM (MiB) | 693,5 ± 0,4 | 692,1 ± 3,9 |
+| verify aprobados | 137 y 138 | 138 y 138 |
+
+**El refactor no cambia el consumo de recursos.** La diferencia en la CPU de la API es de 0,03 puntos, menor que la variación entre corridas de una misma versión.
+
+**Latencia de la imagen del avispón.** Fue de 2 y 4 s en el original y de 8 y 8 s en el nuevo, y el correo, que adjunta esa imagen, sigue la misma tendencia. Hay tres razones para no atribuírsela al refactor:
+- la ruta de imágenes **no cambió**: `images.py` solo cambió un import y `media/thumbnails.py` se movió sin tocar su contenido;
+- `verify` consulta cada 2 s, así que estas latencias se miden en saltos de 2 s;
+- con todas las corridas, los rangos se solapan: 2–10 s en el original y 8–14 s en el nuevo.
+
+Lo reportamos como **diferencia observada, no concluyente**: habría que hacer más repeticiones para confirmarla o descartarla.
+
 ## Después del paso 4: SELinux y condición de carrera
 
 Dos arreglos fuera del refactor (commits `cca8cc0` y `7dce6db`):
@@ -115,12 +167,20 @@ caddy: Up, mosquitto: Up, dashboard HTTP 200
    - Falló en la línea base y pasó después del refactor sin que se tocara ese código.
    - **Arreglado**: cada foto se procesa antes de tomar la siguiente.
 3. **Prueba dependiente de la hora en `test_anomalies`.** Fija `NOW = datetime.now()` al importar el archivo, mientras partes del sistema usan `now()` de la base de datos. Falló 1 de 10 veces, igual en la base y en el refactor. **Sin arreglar**: no se capturó el error de esa corrida y no se quiso adivinar la causa.
-4. **Dependencia invertida en el original.** El motor de alertas (`alerts/store.py`) importaba `Db` de la capa HTTP (`api.deps`). Tras el refactor depende solo del protocolo `Executor`.
+4. **Comprobación intermitente del propio verificador.** En `base-2` (código original), `verify` dio 137/138: «ingestor restarted: the broker kept its queue, nothing was lost (0 readings)». **No se perdieron datos.** Lo confirman los logs de mosquitto y la base de datos:
+   - mosquitto guardó su base al detenerse y restauró la sesión persistente del ingestor (`Restored 1 clients`, `CONNACK (1, 0)`, es decir, sesión presente);
+   - el broker le entregó al ingestor, al volver, las 4 publicaciones que hicieron los nodos mientras estuvo caído;
+   - esas lecturas están en la base de datos.
+
+   La causa está en el verificador. Cuenta las lecturas de una ventana de **28 s** y exige **al menos 3**, pero los nodos envían cada **10 s**. Según la fase, la ventana contiene 3 lecturas o solo 2 (más o menos 1 de cada 5 veces). En esta corrida la tercera lectura quedó fuera por **27 ms**. Con 2, el verificador espera 120 s y reporta «0».
+
+   A eso se sumó que el ingestor reconectó al broker 18 s tarde, porque su espera exponencial ya iba en el máximo (30 s), y `verify` lo detuvo 2 s después.
+5. **Dependencia invertida en el original.** El motor de alertas (`alerts/store.py`) importaba `Db` de la capa HTTP (`api.deps`). Tras el refactor depende solo del protocolo `Executor`.
 
 ## Limitaciones
 
-- Una sola corrida de `verify` por versión. Las conclusiones sobre CPU y latencia son de orden de magnitud.
-- El muestreo cada 5 s no captura bien los picos cortos.
-- En la línea base, el stack llevaba unos 7 min arriba y antes hubo pruebas de integración en paralelo. En el refactor se esperaron 5 min tras el arranque, sin otra carga.
-- Todo corre en un portátil con simuladores, no en una Raspberry Pi real. Son corridas cortas (unos 7 min), no la prueba de 48 h que plantea el proyecto (BE10).
+- **Siete corridas en dos tandas con condiciones distintas de la máquina.** La comparación controlada usa 2 corridas por versión. Alcanza para descartar diferencias grandes, no para detectar diferencias muy pequeñas.
+- El muestreo cada 5 s no captura bien los picos cortos, como el de Argon2.
+- Las latencias de `verify` se miden cada 2 s y dependen del azar del simulador y del ciclo del worker.
+- Todo corre en un portátil con simuladores, no en una Raspberry Pi real. Las corridas son cortas (unos 7 min), no la prueba de 48 h que plantea el proyecto (BE10).
 - El refactor en capas cubre 4 de los 12 grupos de rutas: apiarios, colmenas, nodos y alertas. El resto queda como trabajo futuro, con el patrón ya demostrado.
