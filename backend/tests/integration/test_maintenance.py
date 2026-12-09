@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from smarthive import maintenance
+from smarthive.jobs import maintenance
 from tests.integration.test_alerts import setup_hive
 
 pytestmark = pytest.mark.integration

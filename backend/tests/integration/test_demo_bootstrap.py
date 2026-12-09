@@ -5,9 +5,9 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from smarthive import demo_bootstrap
 from smarthive.api.app import create_app
 from smarthive.config import Settings
+from smarthive.demo import bootstrap
 from tests.integration.test_api_auth import SECRET
 
 pytestmark = pytest.mark.integration
@@ -21,7 +21,7 @@ async def count(engine: AsyncEngine, sql: str) -> int:
 
 
 async def test_bootstrap_writes_a_week_and_is_idempotent(engine: AsyncEngine) -> None:
-    assert await demo_bootstrap.run(engine, "demo@example.test", PASSWORD, "Demo")
+    assert await bootstrap.run(engine, "demo@example.test", PASSWORD, "Demo")
     assert await count(engine, "SELECT count(*) FROM hives") == 5
     assert await count(engine, "SELECT count(*) FROM node_assignments") == 5
     assert await count(engine, "SELECT count(*) FROM readings") == 5 * 3 * (7 * 144 + 1)
@@ -30,12 +30,12 @@ async def test_bootstrap_writes_a_week_and_is_idempotent(engine: AsyncEngine) ->
     assert await count(engine, "SELECT count(*) FROM anomalies") >= 1
     assert await count(engine, "SELECT count(*) FROM notifications") == 0
 
-    assert not await demo_bootstrap.run(engine, "demo@example.test", PASSWORD, "Demo")
+    assert not await bootstrap.run(engine, "demo@example.test", PASSWORD, "Demo")
     assert await count(engine, "SELECT count(*) FROM readings") == 5 * 3 * (7 * 144 + 1)
 
 
 async def test_bootstrap_account_can_sign_in_and_sees_the_hives(engine: AsyncEngine) -> None:
-    await demo_bootstrap.run(engine, "demo@example.test", PASSWORD, "Demo")
+    await bootstrap.run(engine, "demo@example.test", PASSWORD, "Demo")
     transport = httpx.ASGITransport(app=create_app(Settings(jwt_secret=SECRET), engine))
     async with httpx.AsyncClient(transport=transport, base_url="https://api.test") as c:
         login = await c.post("/api/v1/auth/login", json={"email": "demo@example.test", "password": PASSWORD})

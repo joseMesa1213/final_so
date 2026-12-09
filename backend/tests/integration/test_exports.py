@@ -11,9 +11,9 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from smarthive import weather
 from smarthive.api.app import create_app
 from smarthive.config import Settings
+from smarthive.jobs import weather
 from tests.integration.test_alerts import auth, setup_hive
 from tests.integration.test_api_auth import SECRET, add_user
 

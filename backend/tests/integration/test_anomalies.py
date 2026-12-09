@@ -9,11 +9,11 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from smarthive import jobs
 from smarthive.alerts.engine import evaluate_all
 from smarthive.api.app import create_app
 from smarthive.config import Settings
-from smarthive.demo import write_history
+from smarthive.demo.history import write_history
+from smarthive.jobs import ml
 from tests.integration.test_alerts import auth, setup_hive
 from tests.integration.test_api_auth import SECRET, add_user
 
@@ -169,11 +169,11 @@ async def test_an_ml_window_carries_its_level_and_is_never_critical(
     client: httpx.AsyncClient, engine: AsyncEngine
 ) -> None:
     owner, hive, _ = await setup_hive(engine)
-    await jobs.write_anomaly(engine, hive, NOW - timedelta(hours=2), NOW, 0.7, "iforest-v1", level="info")
+    await ml.write_anomaly(engine, hive, NOW - timedelta(hours=2), NOW, 0.7, "iforest-v1", level="info")
     [w] = (await windows(client, hive, owner)).json()
     assert (w["level"], w["kind"]) == ("info", None)
     with pytest.raises(ValueError, match="level"):
-        await jobs.write_anomaly(
+        await ml.write_anomaly(
             engine, hive, NOW - timedelta(hours=2), NOW, 0.9, "iforest-v1", level="critical"
         )
 

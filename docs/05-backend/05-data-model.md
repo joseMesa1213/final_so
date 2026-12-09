@@ -300,10 +300,10 @@ CREATE TABLE commands (
 | Table | Written by | Read by |
 |---|---|---|
 | `management_events` | The beekeeper, through `POST /hives/{id}/management-events` | Alert rules, ML features, the dashboard |
-| `anomalies` | ML jobs, with `smarthive.jobs.write_anomaly`, and the `anomaly_detected` rule (model `robust-z@1`) | `GET /hives/{id}/anomalies` |
-| `predictions` | ML jobs, with `smarthive.jobs.write_prediction` | `GET /hives/{id}/predictions` |
+| `anomalies` | ML jobs, with `smarthive.jobs.ml.write_anomaly`, and the `anomaly_detected` rule (model `robust-z@1`) | `GET /hives/{id}/anomalies` |
+| `predictions` | ML jobs, with `smarthive.jobs.ml.write_prediction` | `GET /hives/{id}/predictions` |
 
-A job reads its input with `smarthive.jobs.read_features`, which returns bucketed readings of quality `ok` and leaves out everything taken during a logged event or in the 30 minutes after it. Every row a job writes carries the model name; the functions refuse an empty one. Units: weights in kilograms, temperatures in degrees Celsius, `horizon` as an interval, `p10 <= p50 <= p90`. The columns are the ones above; Diego should confirm them before the first model writes (SCRUM-88, criterion 4).
+A job reads its input with `smarthive.jobs.ml.read_features`, which returns bucketed readings of quality `ok` and leaves out everything taken during a logged event or in the 30 minutes after it. Every row a job writes carries the model name; the functions refuse an empty one. Units: weights in kilograms, temperatures in degrees Celsius, `horizon` as an interval, `p10 <= p50 <= p90`. The columns are the ones above; Diego should confirm them before the first model writes (SCRUM-88, criterion 4).
 
 ## Retention
 

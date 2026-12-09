@@ -9,10 +9,10 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from smarthive import jobs
 from smarthive.alerts.engine import evaluate_all
 from smarthive.api.app import create_app
 from smarthive.config import Settings
+from smarthive.jobs import ml
 from tests.integration.test_alerts import alerts_of, auth, setup_hive
 from tests.integration.test_api_auth import SECRET, add_user
 
@@ -84,13 +84,13 @@ async def test_a_job_writes_and_the_api_reads_anomalies_and_the_latest_predictio
 ) -> None:
     owner, hive, _ = await setup_hive(engine)
     now = datetime.now(UTC)
-    await jobs.write_anomaly(
+    await ml.write_anomaly(
         engine, hive, now - timedelta(hours=3), now - timedelta(hours=2), 0.91, "iforest-v1", "swarming"
     )
-    await jobs.write_anomaly(engine, hive, now - timedelta(hours=1), now, 0.55, "iforest-v1")
+    await ml.write_anomaly(engine, hive, now - timedelta(hours=1), now, 0.55, "iforest-v1")
     old, new = now - timedelta(days=1), now
-    await jobs.write_prediction(engine, hive, "yield_7d_kg", timedelta(days=7), 1.0, 2.0, 3.0, "gbm-v1", old)
-    await jobs.write_prediction(engine, hive, "yield_7d_kg", timedelta(days=7), 2.0, 3.5, 5.0, "gbm-v2", new)
+    await ml.write_prediction(engine, hive, "yield_7d_kg", timedelta(days=7), 1.0, 2.0, 3.0, "gbm-v1", old)
+    await ml.write_prediction(engine, hive, "yield_7d_kg", timedelta(days=7), 2.0, 3.5, 5.0, "gbm-v2", new)
 
     anomalies = (await client.get(f"/api/v1/hives/{hive}/anomalies", headers=auth(owner))).json()
     assert [a["score"] for a in anomalies] == pytest.approx([0.55, 0.91])  # newest first
@@ -111,9 +111,9 @@ async def test_a_job_must_name_its_model_and_give_an_ordered_range(engine: Async
     _, hive, _ = await setup_hive(engine)
     now = datetime.now(UTC)
     with pytest.raises(ValueError):
-        await jobs.write_anomaly(engine, hive, now - timedelta(hours=1), now, 0.5, "")
+        await ml.write_anomaly(engine, hive, now - timedelta(hours=1), now, 0.5, "")
     with pytest.raises(ValueError):
-        await jobs.write_prediction(engine, hive, "yield_7d_kg", timedelta(days=7), 3.0, 2.0, 1.0, "m")
+        await ml.write_prediction(engine, hive, "yield_7d_kg", timedelta(days=7), 3.0, 2.0, 1.0, "m")
 
 
 async def test_features_leave_out_a_management_event_and_its_margin(engine: AsyncEngine) -> None:
@@ -128,7 +128,7 @@ async def test_features_leave_out_a_management_event_and_its_margin(engine: Asyn
             ),
             {"i": uuid4(), "h": hive, "s": now - timedelta(minutes=210), "e": now - timedelta(minutes=190)},
         )
-    features = await jobs.read_features(engine, hive, now - timedelta(hours=6), now, timedelta(minutes=1))
+    features = await ml.read_features(engine, hive, now - timedelta(hours=6), now, timedelta(minutes=1))
     kept = sorted(int((now - f.ts).total_seconds() // 60) for f in features)
     assert kept == [100, 240, 300]  # 200 is inside the event, 240 is outside the margin
 

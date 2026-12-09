@@ -1,4 +1,4 @@
-"""The beekeeper's log, and the anomaly windows and predictions that ML jobs write (see smarthive.jobs)."""
+"""The beekeeper's log, and the anomaly windows and predictions that ML jobs write (see smarthive.jobs.ml)."""
 
 import json
 from datetime import UTC, datetime, timedelta

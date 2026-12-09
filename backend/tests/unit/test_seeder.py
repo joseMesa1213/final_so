@@ -4,12 +4,12 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import BaseModel
 
-from smarthive import seeder
 from smarthive.contracts.event import Event
 from smarthive.contracts.health import Health
 from smarthive.contracts.status import Status
 from smarthive.contracts.summary import Summary
 from smarthive.contracts.telemetry import Telemetry
+from smarthive.demo import seeder
 
 NOW = datetime(2026, 10, 24, 12, 0, tzinfo=UTC)
 CONTRACTS: dict[str, type[BaseModel]] = {

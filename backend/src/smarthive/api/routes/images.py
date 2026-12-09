@@ -19,7 +19,7 @@ from smarthive.api.errors import Problem
 from smarthive.api.pagination import Cursor, Limit, decode_cursor, encode_cursor
 from smarthive.api.security import hash_refresh_token
 from smarthive.contracts.image import ImageMeta
-from smarthive.thumbnails import WIDTHS, thumbnail
+from smarthive.media.thumbnails import WIDTHS, thumbnail
 
 router = APIRouter(tags=["images"])
 _bearer = HTTPBearer(auto_error=False)

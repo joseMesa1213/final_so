@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 
 from smarthive.config import Settings
-from smarthive.seeder import SCENARIOS
+from smarthive.demo.seeder import SCENARIOS
 
 
 class JsonFormatter(logging.Formatter):
@@ -67,7 +67,7 @@ def _worker(settings: Settings) -> None:
 
 
 def _backup(settings: Settings) -> None:
-    from smarthive import maintenance
+    from smarthive.jobs import maintenance
 
     if not settings.backup_dir:
         raise SystemExit("SMARTHIVE_BACKUP_DIR is not set")
@@ -76,7 +76,7 @@ def _backup(settings: Settings) -> None:
 
 
 def _restore_check(settings: Settings, dump: str) -> None:
-    from smarthive import maintenance
+    from smarthive.jobs import maintenance
 
     result = asyncio.run(maintenance.restore_check(settings.db_url, Path(dump)))
     for table, (expected, restored) in result.items():
@@ -87,7 +87,7 @@ def _restore_check(settings: Settings, dump: str) -> None:
 def _seed(
     settings: Settings, node: str, scenario: str, rounds: int, interval: float, seed: int | None
 ) -> None:
-    from smarthive.seeder import publish
+    from smarthive.demo.seeder import publish
 
     factory = asyncio.SelectorEventLoop if sys.platform == "win32" else None  # aiomqtt, see _ingest
     with asyncio.Runner(loop_factory=factory) as runner:
@@ -108,7 +108,7 @@ def _demo_anomaly(
     from sqlalchemy.ext.asyncio import create_async_engine
 
     from smarthive.alerts.engine import evaluate_all
-    from smarthive.demo import write_history
+    from smarthive.demo.history import write_history
 
     async def run() -> None:
         engine = create_async_engine(settings.engine_url)
@@ -141,14 +141,14 @@ def _demo_anomaly(
 def _demo_bootstrap(settings: Settings) -> None:
     from sqlalchemy.ext.asyncio import create_async_engine
 
-    from smarthive import demo_bootstrap
+    from smarthive.demo import bootstrap
 
-    email, password, name = demo_bootstrap.credentials()
+    email, password, name = bootstrap.credentials()
 
     async def run() -> None:
         engine = create_async_engine(settings.engine_url)
         try:
-            done = await demo_bootstrap.run(engine, email, password, name)
+            done = await bootstrap.run(engine, email, password, name)
         finally:
             await engine.dispose()
         print(

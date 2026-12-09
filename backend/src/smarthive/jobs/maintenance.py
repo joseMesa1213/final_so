@@ -13,7 +13,7 @@ import asyncpg
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from smarthive.thumbnails import WIDTHS, thumb_name
+from smarthive.media.thumbnails import WIDTHS, thumb_name
 
 log = logging.getLogger("smarthive.maintenance")
 

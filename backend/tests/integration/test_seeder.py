@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from smarthive import seeder
+from smarthive.demo import seeder
 from smarthive.ingest.handler import ingest
 
 pytestmark = pytest.mark.integration

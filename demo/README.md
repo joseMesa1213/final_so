@@ -238,7 +238,7 @@ demo/
 └── guide/                    screenshots of this guide and the script that retakes them (capture.sh)
 ```
 
-The backend side of the demo is `backend/src/smarthive/demo_bootstrap.py` (the account, the apiary, the week of history), tested in `backend/tests/integration/test_demo_bootstrap.py`.
+The backend side of the demo is `backend/src/smarthive/demo/bootstrap.py` (the account, the apiary, the week of history), tested in `backend/tests/integration/test_demo_bootstrap.py`.
 
 To retake the screenshots after a change, with the stack running: `guide/capture.sh`. The verifier also saves its own screenshots in `report/img/`. It runs a headless browser in a container, so it needs nothing but Docker too.
 

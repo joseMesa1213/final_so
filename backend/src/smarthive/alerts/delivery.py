@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from smarthive.api.deps import Db
 from smarthive.config import Settings
-from smarthive.thumbnails import thumbnail
+from smarthive.media.thumbnails import thumbnail
 
 log = logging.getLogger("smarthive.delivery")
 _templates = Environment(

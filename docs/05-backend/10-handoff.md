@@ -19,9 +19,9 @@ backend/src/smarthive/
   contracts/    pydantic models for MQTT payloads
   db/           schema access, migrations
   ingest/       MQTT subscriber and topic handlers
-  jobs.py       helpers for the ML jobs
-  maintenance.py  purge, backup, restore check
-  weather.py    Open-Meteo fetch
+  demo/         bootstrap.py (demo apiary), history.py (anomaly history), seeder.py (MQTT test data)
+  jobs/         ml.py (ML job interface), maintenance.py (purge, backup, restore check), weather.py (Open-Meteo)
+  media/        thumbnails.py
   cli.py        smarthive migrate | create-user | api | worker | backup | restore-check
 ```
 

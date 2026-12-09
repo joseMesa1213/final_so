@@ -10,12 +10,12 @@ import asyncpg
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from smarthive import maintenance, weather
 from smarthive.alerts import delivery, store
 from smarthive.alerts.rules import RULES
 from smarthive.api.deps import Db
 from smarthive.config import Settings
 from smarthive.ingest.handler import CHANNEL
+from smarthive.jobs import maintenance, weather
 
 log = logging.getLogger("smarthive.alerts")
 
