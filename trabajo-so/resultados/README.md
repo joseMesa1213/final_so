@@ -1,50 +1,97 @@
 # Resultados
 
-Comparamos el sistema **antes** del refactor (`base`, etiqueta git `base-original`) y **después** (`refactor`), con el mismo procedimiento y en la misma máquina.
+Comparamos el sistema **antes** del refactor del backend (`base`, etiqueta git `base-original`) y **después** (`refactor`, commit `e087d18`), con el mismo procedimiento y en la misma máquina.
+
+**Pregunta:** ¿el refactor cambió el comportamiento, la calidad o el consumo de recursos del sistema?
+
+**Respuesta corta:** no. El contrato HTTP es idéntico byte a byte, el sistema completo pasa las mismas 138 comprobaciones y el consumo de CPU y memoria queda dentro del ruido de medición.
 
 ## Metodología
 
-1. **Calidad del backend:** linter y formato (`ruff`), tipos (`mypy --strict`) y pruebas unitarias y de integración (`pytest`). Las de integración levantan TimescaleDB y Mosquitto reales en contenedores.
-2. **Prueba de punta a punta:** se parte de un stack limpio (`docker compose down -v && docker compose up -d --build`) y se corre `trabajo-so/scripts/medir.sh <etiqueta>`, que:
+1. **Contrato de la API:** `trabajo-so/scripts/openapi.py` genera el esquema OpenAPI (todas las rutas, parámetros, modelos y respuestas). Se compara el de antes con el de después con `diff`.
+2. **Calidad del backend:** linter y formato (`ruff`), tipos (`mypy --strict`) y pruebas unitarias y de integración (`pytest`). Las de integración levantan TimescaleDB y Mosquitto reales en contenedores.
+3. **Prueba de punta a punta:** se parte de un stack limpio (`docker compose down -v && docker compose up -d --build`) y se corre `trabajo-so/scripts/medir.sh <etiqueta>`, que:
    - ejecuta el verificador de la demo (`verify`): 138 comprobaciones de ingesta, alertas, correo, caída del broker, caída del ingestor, reinicio de la API, backup y restauración, *rate limit* y límite de subida;
    - mientras tanto, muestrea cada 5 s la CPU y la memoria de cada contenedor con `podman stats`. Los valores vienen de los **cgroups** de cada contenedor.
-3. **Resumen:** `python3 trabajo-so/scripts/resumir.py base refactor`.
+4. **Resumen:** `python3 trabajo-so/scripts/resumir.py base refactor`.
 
 Entorno: Fedora 44 (kernel 7.2), Podman 5.8 rootless con SELinux en modo Enforcing, 16 CPU, 30 GiB de RAM, Python 3.14.
 
-## Línea base (`base`, 2026-12-09)
+## Comparación
 
-**Calidad:** ruff, el formato y mypy pasan sin errores. Pruebas unitarias: 113/113. Pruebas de integración: 112 pasan, 1 se omite y 11 fallan. El detalle está en [`base/pruebas.txt`](base/pruebas.txt):
-- 10 fallan por **SELinux**: el contenedor de mosquitto no puede leer los archivos montados desde el host;
-- 1 es una **prueba desactualizada** del proyecto original.
+### Contrato y calidad
 
-**Punta a punta:** `verify` dio **138/138** en 416 s.
-
-| Contenedor | CPU media / máx (%) | RAM media / máx (MiB) |
+| | base | refactor |
 |---|---|---|
-| api | 2.8 / 30.5 | 70 / 93 |
-| caddy | 0.1 / 0.1 | 15 / 18 |
-| db | 3.0 / 3.1 | 239 / 249 |
-| frontend | 0.0 / 0.1 | 26 / 31 |
-| ingest | 0.7 / 18.7 | 49 / 49 |
-| mailpit | 0.0 / 0.0 | 10 / 13 |
-| mosquitto | 0.1 / 0.6 | 4 / 4 |
-| simulator | 22.0 / 23.3 | 185 / 198 |
-| worker | 2.0 / 2.1 | 71 / 73 |
+| OpenAPI (38 rutas, 39 esquemas) | referencia | **idéntico byte a byte** |
+| ruff y formato | sin errores | sin errores |
+| mypy --strict | sin errores (101 archivos) | sin errores (121 archivos) |
+| Pruebas unitarias | 113/113 | 113/113 |
+| Pruebas de integración | 112 pasan, 1 omitida, 11 fallan | 113 pasan, 1 omitida, 10 fallan |
+| `verify` de punta a punta | **138/138** (416 s) | **138/138** (413 s) |
 
-Suma de los picos de RAM de los servicios: **728 MiB**. El porcentaje de CPU es sobre un núcleo (100 % = 1 CPU).
+Las 10 fallas comunes son de SELinux: el contenedor de mosquitto no puede leer los archivos montados desde el host. La falla número 11 de la línea base es una prueba intermitente que no depende del refactor. Las dos se explican en [Hallazgos](#hallazgos).
 
-| Latencia medida por `verify` | s |
-|---|---|
-| Imagen del avispón visible en la API | 10.1 |
-| Alerta del avispón abierta | 2.0 |
-| Correo del avispón entregado | 30.4 |
-| Alerta de Varroa abierta | 36.2 |
-| Nodo de nuevo en línea | 2.0 |
-| Hueco rellenado tras volver el broker | 20.1 |
+### Recursos por contenedor (cgroups, durante `verify`)
+
+| Contenedor | base: CPU media / máx (%) | base: RAM media / máx (MiB) | refactor: CPU media / máx (%) | refactor: RAM media / máx (MiB) |
+|---|---|---|---|---|
+| api | 2.8 / 30.5 | 70 / 93 | 5.0 / 131.1 | 71 / 76 |
+| caddy | 0.1 / 0.1 | 15 / 18 | 0.1 / 0.1 | 14 / 17 |
+| db | 3.0 / 3.1 | 239 / 249 | 3.0 / 3.1 | 239 / 248 |
+| frontend | 0.0 / 0.1 | 26 / 31 | 0.0 / 0.1 | 26 / 30 |
+| ingest | 0.7 / 18.7 | 49 / 49 | 0.8 / 25.0 | 49 / 49 |
+| mailpit | 0.0 / 0.0 | 10 / 13 | 0.0 / 0.0 | 10 / 11 |
+| mosquitto | 0.1 / 0.6 | 4 / 4 | 0.2 / 6.2 | 3 / 5 |
+| simulator | 22.0 / 23.3 | 185 / 198 | 21.6 / 22.6 | 185 / 197 |
+| worker | 2.0 / 2.1 | 71 / 73 | 1.8 / 1.9 | 71 / 74 |
+| **Suma de picos de RAM** | | **728 MiB** | | **708 MiB** |
+
+El porcentaje de CPU es sobre un núcleo (100 % = 1 CPU).
+
+**Interpretación de la CPU de la API.** La media de la API sube de 2,8 % a 5,0 %, pero esa diferencia sale de **dos muestras** de los últimos 15 s de `verify`. En esa fase se reinicia la API (Python vuelve a cargar todos los módulos) y se prueban seis inicios de sesión fallidos. Cada intento calcula un hash **Argon2**, que por diseño consume mucha CPU para frenar los ataques de fuerza bruta. Los picos aparecen en las dos corridas en ese mismo momento:
+
+| | base | refactor |
+|---|---|---|
+| Picos en la fase final | 30,5 % y 23,9 % | 84,5 % y 131,1 % |
+| Media de la API **sin** la fase final (79 muestras) | 2,19 % | 2,39 % |
+| Máximo de la API **sin** la fase final | 2,3 % | 2,5 % |
+
+`podman stats` toma una foto cada 5 s. Que el pico de Argon2 salga en 30 % o en 131 % depende de en qué instante cae esa foto, es decir, de un efecto de muestreo. Fuera de esa fase, la diferencia es de 0,2 puntos sobre un núcleo, dentro del ruido de una sola corrida. **No hay evidencia de que el refactor cambie el consumo.** Era lo esperable: el SQL es el mismo y solo se agregan unas pocas llamadas a funciones de Python por petición.
+
+### Latencias medidas por `verify` (s)
+
+| | base | refactor |
+|---|---|---|
+| Imagen del avispón visible en la API | 10.1 | 14.1 |
+| Alerta del avispón abierta | 2.0 | 0.0 |
+| Correo del avispón entregado | 30.4 | 30.4 |
+| Alerta de Varroa abierta | 36.2 | 68.3 |
+| Nodo de nuevo en línea | 2.0 | 2.0 |
+| Hueco rellenado tras volver el broker | 20.1 | 22.1 |
+
+Estas latencias **no miden la API**. Están dominadas por los ciclos de los procesos:
+- el worker revisa las reglas cada 15 s;
+- el simulador genera las detecciones al azar;
+- la alerta de Varroa espera a que el índice supere el 3 %.
+
+Por eso varían mucho entre corridas: en una corrida de la línea base del 2026-11-20, la alerta de Varroa tardó 161 s. Ninguna está cerca de un umbral que haga fallar `verify`.
+
+## Hallazgos
+
+1. **SELinux y montajes de contenedores.** Con Podman rootless y SELinux en modo Enforcing, los archivos del repositorio tienen la etiqueta `user_home_t` y los temporales `user_tmp_t`. Un contenedor (con el dominio `container_t`) no puede leer ninguno de los dos. Esto afecta a mosquitto y caddy en la demo y a 10 pruebas de integración. En el CI del proyecto (Ubuntu, sin SELinux) no se nota.
+2. **Condición de carrera en `test_node_images`.**
+   - La cámara simulada nombra cada cuadro con un **UUIDv7**, que se ordena por milisegundo, pero dentro del mismo milisegundo el orden es aleatorio.
+   - La prueba toma dos fotos seguidas (avispón y abejas) en el mismo milisegundo, y el filtro las procesa en orden de nombre.
+   - Más o menos la mitad de las veces procesa primero la de abejas. Como todavía no se había guardado ninguna foto, la marca `periodic` en lugar de `sample`, y la prueba falla.
+   - Falló en la línea base y pasó después del refactor sin que se tocara ese código.
+3. **Prueba dependiente de la hora en `test_anomalies`.** Fija `NOW = datetime.now()` al importar el archivo, mientras el motor de reglas usa la hora de la base de datos. Falló 1 de 10 veces, igual en la base y en el refactor.
+4. **Dependencia invertida en el original.** El motor de alertas (`alerts/store.py`) importaba `Db` de la capa HTTP (`api.deps`). Tras el refactor depende solo del protocolo `Executor`.
 
 ## Limitaciones
 
-- **Las latencias varían mucho entre corridas.** Dependen del azar del simulador y del ciclo de 15 s del worker. Por ejemplo, la alerta de Varroa tardó 161 s en una corrida del 2026-11-20 y 36 s en esta. Comparamos órdenes de magnitud, no décimas de segundo.
-- Todo corre en un portátil con simuladores, no en una Raspberry Pi real.
-- Las corridas son cortas (unos 7 min), no la prueba de 48 h que plantea el proyecto (BE10).
+- Una sola corrida de `verify` por versión. Las conclusiones sobre CPU y latencia son de orden de magnitud.
+- El muestreo cada 5 s no captura bien los picos cortos.
+- En la línea base, el stack llevaba unos 7 min arriba y antes hubo pruebas de integración en paralelo. En el refactor se esperaron 5 min tras el arranque, sin otra carga.
+- Todo corre en un portátil con simuladores, no en una Raspberry Pi real. Son corridas cortas (unos 7 min), no la prueba de 48 h que plantea el proyecto (BE10).
+- El refactor en capas cubre 4 de los 12 grupos de rutas: apiarios, colmenas, nodos y alertas. El resto queda como trabajo futuro, con el patrón ya demostrado.

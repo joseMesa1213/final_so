@@ -1,0 +1,12 @@
+Calidad del backend tras el refactor (commit e087d18), 2026-12-09
+Mismo entorno que la línea base.
+
+ruff check .             -> All checks passed!
+ruff format --check .    -> 122 files already formatted
+mypy (strict)            -> Success: no issues found in 121 source files
+pytest tests/unit        -> 113 passed
+pytest tests/integration -> 113 passed, 1 skipped, 10 failed/error (296.1 s)
+  Las 10 son las de mosquitto que fallan por SELinux, igual que en la línea base.
+  test_node_images pasó en esta corrida: es intermitente, no está desactualizada
+  (ver ../README.md, sección Hallazgos).
+OpenAPI                  -> idéntico byte a byte a base/openapi.json (38 rutas, 39 esquemas)
