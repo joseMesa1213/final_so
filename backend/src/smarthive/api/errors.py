@@ -8,8 +8,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from smarthive.services.errors import Conflict, Invalid, NotFound, ServiceError
+
 log = logging.getLogger("smarthive.api")
 MEDIA_TYPE = "application/problem+json"
+_SERVICE_STATUS = {NotFound: 404, Conflict: 409, Invalid: 422}
 
 
 class Problem(Exception):
@@ -39,6 +42,10 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(Problem)
     async def _problem(_: Request, e: Problem) -> JSONResponse:
         return problem_response(e.status, e.title, e.detail, e.headers)
+
+    @app.exception_handler(ServiceError)
+    async def _service(_: Request, e: ServiceError) -> JSONResponse:
+        return problem_response(_SERVICE_STATUS.get(type(e), 400), e.title, e.detail)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(_: Request, e: StarletteHTTPException) -> JSONResponse:

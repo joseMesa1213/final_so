@@ -12,7 +12,7 @@ async def list_visible(db: Executor, caller: Caller, *, after: UUID | None, limi
     rows = await repo.list_visible(
         db, admin=is_admin(caller), owner_id=caller.id, after=after, limit=limit + 1
     )
-    return paginate([Apiary(**r._mapping) for r in rows], limit, lambda a: a.id)
+    return paginate([Apiary(**r._mapping) for r in rows], limit)
 
 
 async def create(db: Executor, owner: Caller, data: ApiaryIn) -> Apiary:

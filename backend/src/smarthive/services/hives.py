@@ -18,7 +18,7 @@ async def list_in_apiary(
     rows = await repo.list_by_apiary(
         db, apiary_id, include_archived=include_archived, after=after, limit=limit + 1
     )
-    return paginate([Hive(**r._mapping) for r in rows], limit, lambda h: h.id)
+    return paginate([Hive(**r._mapping) for r in rows], limit)
 
 
 async def create(db: Executor, apiary_id: UUID, data: HiveIn) -> Hive:
@@ -47,7 +47,7 @@ async def list_status(
         after=after,
         limit=limit + 1,
     )
-    return paginate(await _with_latest(db, rows), limit, lambda h: h.id)
+    return paginate(await _with_latest(db, rows), limit)
 
 
 async def status_of(db: Executor, hive_id: UUID) -> HiveStatus:

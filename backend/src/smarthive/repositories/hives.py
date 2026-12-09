@@ -99,3 +99,7 @@ async def latest_readings(db: Executor, hive_ids: list[UUID]) -> Sequence[Row[An
             {"ids": hive_ids},
         )
     ).all()
+
+
+async def exists(db: Executor, hive_id: UUID) -> bool:
+    return (await db.execute(text("SELECT 1 FROM hives WHERE id = :h"), {"h": hive_id})).first() is not None

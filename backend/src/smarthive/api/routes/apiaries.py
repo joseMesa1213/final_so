@@ -16,7 +16,7 @@ async def list_apiaries(
 ) -> ApiaryPage:
     """A beekeeper sees the apiaries they own; an administrator sees all of them."""
     page = await service.list_visible(conn, user, after=decode_uuid_cursor(cursor), limit=limit)
-    next_cursor = encode_cursor(str(page.next_after)) if page.next_after is not None else None
+    next_cursor = encode_cursor(str(page.items[-1].id)) if page.has_more else None
     return ApiaryPage(items=page.items, next_cursor=next_cursor)
 
 

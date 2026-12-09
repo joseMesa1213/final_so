@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import text
 
-from smarthive.api.deps import Db
+from smarthive.db.executor import Executor
 from smarthive.ingest.handler import CHANNEL  # noqa: F401  (re-exported for the worker)
 
 ALERT_CHANNEL = "smarthive_alerts"  # the WebSocket feed; the worker listens to CHANNEL only, so no loop
@@ -32,7 +32,7 @@ class Finding:
 
 
 async def raise_alert(
-    conn: Db, severity: str, f: Finding, now: datetime, *, once: bool = False, notify: bool = True
+    conn: Executor, severity: str, f: Finding, now: datetime, *, once: bool = False, notify: bool = True
 ) -> UUID | None:
     """Open an alert, or refresh the open one with the same key. Returns the id only for a new alert.
 
@@ -102,7 +102,7 @@ async def raise_alert(
     return alert_id
 
 
-async def _announce(conn: Db, alert_id: UUID) -> None:
+async def _announce(conn: Executor, alert_id: UUID) -> None:
     """Tell the WebSocket feed about an alert's new state; delivered when the transaction commits."""
     await conn.execute(
         text(
@@ -113,7 +113,7 @@ async def _announce(conn: Db, alert_id: UUID) -> None:
     )
 
 
-async def _log(conn: Db, alert_id: UUID, kind: str, actor: UUID | None, data: dict[str, Any]) -> None:
+async def _log(conn: Executor, alert_id: UUID, kind: str, actor: UUID | None, data: dict[str, Any]) -> None:
     await conn.execute(
         text("INSERT INTO alert_events (alert_id, kind, actor, data) VALUES (:a, :k, :u, CAST(:d AS jsonb))"),
         {"a": alert_id, "k": kind, "u": actor, "d": json.dumps(data)},
@@ -121,7 +121,7 @@ async def _log(conn: Db, alert_id: UUID, kind: str, actor: UUID | None, data: di
 
 
 async def _notify(
-    conn: Db, alert_id: UUID, severity: str, hive_id: UUID | None, node_id: str | None, now: datetime
+    conn: Executor, alert_id: UUID, severity: str, hive_id: UUID | None, node_id: str | None, now: datetime
 ) -> None:
     """In-app for warning and critical; email and ntfy only for critical and never for simulated nodes.
 
@@ -164,7 +164,7 @@ async def _notify(
             )
 
 
-async def resolve_stale(conn: Db, rule_id: str, live_keys: set[str], now: datetime) -> int:
+async def resolve_stale(conn: Executor, rule_id: str, live_keys: set[str], now: datetime) -> int:
     """Auto-resolve open alerts of a rule whose condition has cleared."""
     rows = (
         await conn.execute(
@@ -181,7 +181,9 @@ async def resolve_stale(conn: Db, rule_id: str, live_keys: set[str], now: dateti
     return len(rows)
 
 
-async def transition(conn: Db, alert_id: UUID, to: str, actor: UUID, note: str | None, now: datetime) -> bool:
+async def transition(
+    conn: Executor, alert_id: UUID, to: str, actor: UUID, note: str | None, now: datetime
+) -> bool:
     """acknowledged: from open. resolved: from open or acknowledged. False when the state does not allow it."""
     if to == "acknowledged":
         sql = (

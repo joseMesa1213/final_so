@@ -18,7 +18,7 @@ async def list_hives(
     page = await service.list_in_apiary(
         conn, apiary_id, include_archived=include_archived, after=decode_uuid_cursor(cursor), limit=limit
     )
-    next_cursor = encode_cursor(str(page.next_after)) if page.next_after is not None else None
+    next_cursor = encode_cursor(str(page.items[-1].id)) if page.has_more else None
     return HivePage(items=page.items, next_cursor=next_cursor)
 
 
@@ -49,7 +49,7 @@ async def list_all_hives(
     page = await service.list_status(
         conn, user, include_archived=include_archived, after=decode_uuid_cursor(cursor), limit=limit
     )
-    next_cursor = encode_cursor(str(page.next_after)) if page.next_after is not None else None
+    next_cursor = encode_cursor(str(page.items[-1].id)) if page.has_more else None
     return HiveStatusPage(items=page.items, next_cursor=next_cursor)
 
 

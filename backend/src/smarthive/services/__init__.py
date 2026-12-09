@@ -4,7 +4,7 @@ A service takes the session and plain values (never a request) and returns API m
 deal with HTTP: parameters, cursors and status codes.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Generic, Protocol, TypeVar
 from uuid import UUID
@@ -28,13 +28,12 @@ def is_admin(caller: Caller) -> bool:
 
 @dataclass(frozen=True)
 class Page(Generic[T]):
-    """One page of a keyset-paginated list: the items and the id to continue after, if there is more."""
+    """One page of a keyset-paginated list, and whether another page follows it."""
 
     items: list[T]
-    next_after: UUID | None
+    has_more: bool
 
 
-def paginate(fetched: Sequence[T], limit: int, key: Callable[[T], UUID]) -> Page[T]:
+def paginate(fetched: Sequence[T], limit: int) -> Page[T]:
     """`fetched` holds up to `limit + 1` items: the extra one only says that another page exists."""
-    page = list(fetched[:limit])
-    return Page(page, key(page[-1]) if len(fetched) > limit else None)
+    return Page(list(fetched[:limit]), len(fetched) > limit)
