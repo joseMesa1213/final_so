@@ -175,6 +175,8 @@ caddy: Up, mosquitto: Up, dashboard HTTP 200
    La causa está en el verificador. Cuenta las lecturas de una ventana de **28 s** y exige **al menos 3**, pero los nodos envían cada **10 s**. Según la fase, la ventana contiene 3 lecturas o solo 2 (más o menos 1 de cada 5 veces). En esta corrida la tercera lectura quedó fuera por **27 ms**. Con 2, el verificador espera 120 s y reporta «0».
 
    A eso se sumó que el ingestor reconectó al broker 18 s tarde, porque su espera exponencial ya iba en el máximo (30 s), y `verify` lo detuvo 2 s después.
+
+   **Arreglo (después de las 7 corridas, para no cambiar el instrumento a mitad de la comparación):** la ventana pasa a 30 s (`t1+3 s` a `t1+33 s`) y se siguen exigiendo 3 lecturas. Con lecturas cada 10 s, una ventana de 30 s contiene 3 sin importar la fase, así que la comprobación no se relaja: solo deja de depender del azar. Corrida de control con el arreglo, desde cero: `verify-30s`, **138/138** («3 readings from 30 s while it was down»).
 5. **Dependencia invertida en el original.** El motor de alertas (`alerts/store.py`) importaba `Db` de la capa HTTP (`api.deps`). Tras el refactor depende solo del protocolo `Executor`.
 
 ## Limitaciones

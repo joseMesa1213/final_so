@@ -148,7 +148,7 @@ Como el muestreo toma una foto cada 5 s, la altura del pico depende de en qué i
 
 Es una diferencia observada y **no concluyente**.
 
-**Una comprobación intermitente del verificador.** En una corrida del código original, el verificador dio 137/138 al comprobar que «el broker conserva la cola mientras el ingestor está caído». **No se perdieron datos.** Los logs de mosquitto muestran que restauró la sesión persistente del ingestor y le entregó los mensajes que se acumularon mientras estuvo caído, y las lecturas están en la base. La causa está en el verificador: cuenta las lecturas de una ventana de 28 s y exige 3, pero los nodos envían cada 10 s, así que según la fase entran 3 o solo 2. Esta vez la tercera quedó fuera por 27 ms.
+**Una comprobación intermitente del verificador.** En una corrida del código original, el verificador dio 137/138 al comprobar que «el broker conserva la cola mientras el ingestor está caído». **No se perdieron datos.** Los logs de mosquitto muestran que restauró la sesión persistente del ingestor y le entregó los mensajes que se acumularon mientras estuvo caído, y las lecturas están en la base. La causa está en el verificador: cuenta las lecturas de una ventana de 28 s y exige 3, pero los nodos envían cada 10 s, así que según la fase entran 3 o solo 2. Esta vez la tercera quedó fuera por 27 ms. Lo arreglamos después de terminar las mediciones, para no cambiar el instrumento a mitad de la comparación: la ventana pasa a 30 s, que con un ciclo de 10 s siempre contiene 3 lecturas, y se sigue exigiendo 3.
 
 ## 5. Limitaciones
 

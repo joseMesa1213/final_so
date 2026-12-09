@@ -29,6 +29,8 @@ cd "$ARBOL/demo"
 echo "[$(date +%T)] $ETIQUETA: stack limpio desde $(git -C "$ARBOL" rev-parse --short HEAD)"
 docker compose down -v >/dev/null 2>&1 || true
 docker compose up -d --build >/dev/null 2>&1
+# verify va en un perfil: «up --build» no lo reconstruye, así que se construye aparte
+docker compose --profile verify build verify >/dev/null 2>&1
 for _ in $(seq 1 60); do
   case "$(docker compose ps api --format '{{.Status}}')" in *healthy*) break ;; esac
   sleep 5

@@ -654,8 +654,9 @@ def resilience(hives: dict[int, dict], live: Live) -> None:
     docker.action("ingest", "stop")
     time.sleep(35)
     docker.action("ingest", "start")
-    ts, s = wait_for(lambda: (lambda x: x if len(x) >= 3 else None)(count_in(h, t1 + timedelta(seconds=5), t1 + timedelta(seconds=33))), 120)
-    record("resilience", "ingestor restarted: the broker kept its queue, nothing was lost", bool(ts), f"{len(ts or [])} readings from the 28 s it was down")
+    # 30 s window over a 10 s cycle: always 3 readings, whatever the phase (28 s held 2 or 3)
+    ts, s = wait_for(lambda: (lambda x: x if len(x) >= 3 else None)(count_in(h, t1 + timedelta(seconds=3), t1 + timedelta(seconds=33))), 120)
+    record("resilience", "ingestor restarted: the broker kept its queue, nothing was lost", bool(ts), f"{len(ts or [])} readings from 30 s while it was down")
 
     docker.action("api", "restart")
     ok, s = wait_for(lambda: httpx.get(f"{APP}/readyz").status_code == 200, 90, 2)
