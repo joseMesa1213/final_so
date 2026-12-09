@@ -108,6 +108,7 @@ python3 trabajo-so/scripts/resumir.py base <etiqueta>    # tabla comparativa
 cd backend && .venv/bin/python ../trabajo-so/scripts/openapi.py | diff ../trabajo-so/resultados/base/openapi.json -
 ```
 
-## Resultados
+## Informe y resultados
 
-Ver [`resultados/README.md`](resultados/README.md).
+- Informe técnico: [`INFORME.md`](INFORME.md)
+- Datos y comparación completa: [`resultados/README.md`](resultados/README.md)
