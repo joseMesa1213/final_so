@@ -1,0 +1,12 @@
+# Override para correr `verify` con Podman sin privilegios (rootless) y SELinux en modo Enforcing.
+# El verificador necesita el socket del motor de contenedores para detener y arrancar servicios.
+# Con Podman rootless ese socket está en $XDG_RUNTIME_DIR, no en /var/run/docker.sock.
+# Además, SELinux impide que un contenedor use ese socket o escriba en ./report.
+# Uso, desde demo/:
+#   docker compose -f docker-compose.yml -f ../trabajo-so/compose/verify.podman.yml run --rm verify
+services:
+  verify:
+    security_opt:
+      - label=disable   # quita el confinamiento SELinux SOLO al verificador; los demás servicios lo conservan
+    volumes:
+      - ${XDG_RUNTIME_DIR}/podman/podman.sock:/var/run/docker.sock

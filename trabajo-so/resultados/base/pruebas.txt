@@ -1,0 +1,16 @@
+Calidad del backend, línea base (etiqueta base-original, f78d907), 2026-12-09
+Entorno: Fedora 44, kernel 7.2, Python 3.14.7, Podman 5.8 rootless, SELinux Enforcing, 16 CPU, 30 GiB de RAM
+
+ruff check .             -> All checks passed!
+ruff format --check .    -> 102 files already formatted
+mypy (strict)            -> Success: no issues found in 101 source files
+pytest tests/unit        -> 113 passed
+pytest tests/integration -> 112 passed, 1 skipped, 11 failed/error (296.9 s)
+  10 de mosquitto (test_broker_contract x9, test_ingest::test_end_to_end_through_mosquitto):
+     el contenedor no puede leer los certificados ni la configuración montados desde el host
+     ("OpenSSL Error ... Permission denied"). Causa: SELinux (etiqueta user_tmp_t / user_home_t).
+     Es un problema del entorno: en el CI del proyecto (Ubuntu, sin SELinux) estas pruebas pasan.
+  1 falla real, que ya venía en el código original:
+     test_node_images::test_kept_frames_go_up_as_the_node_sends_them espera la razón "sample"
+     y el nodo manda "periodic". La política de retención (edge/raspberry/pi_node/retention.py)
+     se agregó después y la prueba quedó desactualizada.
