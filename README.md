@@ -1,3 +1,5 @@
+> **Trabajo final de Sistemas Operativos.** Esta es una copia de trabajo del proyecto SmartHive, solo para la materia. Lo que hicimos nosotros y cómo reproducirlo está en [`trabajo-so/README.md`](trabajo-so/README.md).
+
 <div align="center">
 
 # SmartHive
