@@ -87,3 +87,11 @@ async def close_assignment(db: Executor, node_id: str) -> bool:
         {"n": node_id},
     )
     return done.rowcount != 0
+
+
+async def id_by_token_hash(db: Executor, token_hash: str) -> str | None:
+    """The node whose current device token has this hash."""
+    row = (
+        await db.execute(text("SELECT id FROM nodes WHERE device_token_hash = :h"), {"h": token_hash})
+    ).first()
+    return None if row is None else str(row.id)

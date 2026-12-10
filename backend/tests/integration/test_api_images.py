@@ -15,8 +15,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from smarthive.api.app import create_app
-from smarthive.api.security import create_access_token
 from smarthive.config import Settings
+from smarthive.security import create_access_token
 from tests.integration.test_alerts import setup_hive
 from tests.integration.test_api_auth import SECRET, add_user
 
@@ -39,7 +39,7 @@ def user_auth(user_id: UUID, role: str = "beekeeper") -> dict[str, str]:
 
 async def give_token(engine: AsyncEngine, node: str) -> dict[str, str]:
     token = uuid4().hex
-    from smarthive.api.security import hash_refresh_token
+    from smarthive.security import hash_refresh_token
 
     async with engine.begin() as c:
         await c.execute(

@@ -12,8 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from smarthive.alerts import delivery, store
 from smarthive.alerts.rules import RULES
-from smarthive.api.deps import Db
 from smarthive.config import Settings
+from smarthive.db.transaction import Transaction
 from smarthive.ingest.handler import CHANNEL
 from smarthive.jobs import maintenance, weather
 
@@ -30,7 +30,7 @@ async def evaluate_all(engine: AsyncEngine, now: datetime | None = None) -> int:
         rule = RULES.get(row.id)
         if rule is None:
             continue
-        db = Db(engine)
+        db = Transaction(engine)
         try:
             findings = await rule.evaluate(db, row.params, now)
             for f in findings:

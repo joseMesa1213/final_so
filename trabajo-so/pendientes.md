@@ -8,11 +8,11 @@ Lo técnico está terminado y en el repositorio.
 
 | Entregable | Estado | Dónde |
 |---|---|---|
-| Refactor del backend (4 de 12 recursos en capas) | Hecho | `backend/src/smarthive/` |
-| Mediciones contra la línea base (7 corridas) | Hecho | `trabajo-so/resultados/` |
+| Refactor del backend (11 de 12 grupos de rutas en capas, pruebas de servicios y de arquitectura) | Hecho | `backend/src/smarthive/` |
+| Mediciones contra la línea base (11 corridas en tres tandas) | Hecho | `trabajo-so/resultados/` |
 | Informe técnico | Hecho | `trabajo-so/INFORME.md` |
 | Guion de la sustentación | Hecho, **falta repartir las partes** | `trabajo-so/GUION.md` |
-| Diapositivas (18): contexto del proyecto, equipo original y nuestro trabajo | Hechas | `trabajo-so/SmartHive-SO.pptx` (generador en `trabajo-so/diapositivas/`) |
+| Diapositivas (16): contexto del proyecto, equipo original y nuestro trabajo | Hechas | `trabajo-so/SmartHive-SO.pptx` (generador en `trabajo-so/diapositivas/`) |
 | GitHub Actions | Pasan | pestaña *Actions* del repositorio |
 
 ## Lo que falta (lo hace el equipo)
@@ -29,10 +29,10 @@ Lo técnico está terminado y en el repositorio.
 |---|---|---|
 | P1 | 1–4 | Qué es SmartHive: el problema y la solución |
 | P2 | 5–8 | Cómo funciona y demo en vivo |
-| P3 | 9–12 | Lo que hizo el equipo original |
-| P4 | 13–15 | El SO dentro de SmartHive y el refactor |
-| P5 | 16–18 | Resultados y conclusiones |
-| Todos | 18 | Preguntas (cada uno responde las de su parte) |
+| P3 | 9–10 | Lo que hizo el equipo original |
+| P4 | 11–13 | El SO dentro de SmartHive y el refactor |
+| P5 | 14–16 | Resultados y conclusiones |
+| Todos | 16 | Preguntas (cada uno responde las de su parte) |
 
 ### 2. Ensayo
 
@@ -64,13 +64,9 @@ Lo técnico está terminado y en el repositorio.
 
 No hace falta hacerlo para presentar. Si preguntan, se responde como trabajo futuro.
 
-- 8 rutas siguen sin capas: images, exports, management, auth, me, ws, readings y health.
-- El motor de alertas (`engine`, `rules`, `delivery`) todavía importa `Db` de la capa HTTP.
-- Las funciones de hash de `api/security` se usan fuera de la API.
-- Queda SQL en `api/deps`.
-- No hay pruebas unitarias de los servicios con un `Executor` falso.
+- `health` sigue sin capas, a propósito: es un `SELECT 1` de diagnóstico con su propia conexión, sin reglas que separar.
 - `test_anomalies` sigue siendo intermitente (falla más o menos 1 de cada 10 veces).
-- Solo 2 corridas por versión en la comparación controlada, en un portátil con nodos simulados, no en la Raspberry Pi.
+- Solo 2 corridas por versión en cada comparación controlada, en un portátil con nodos simulados, no en la Raspberry Pi.
 
 ## Reglas que se mantienen
 

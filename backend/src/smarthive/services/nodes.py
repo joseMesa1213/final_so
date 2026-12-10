@@ -6,11 +6,11 @@ it is all an admin does. Issuing a token here is for testing the upload by hand.
 
 import secrets
 
-from smarthive.api.security import hash_refresh_token
 from smarthive.db.executor import Executor
 from smarthive.repositories import hives as hive_repo
 from smarthive.repositories import nodes as repo
 from smarthive.schemas.nodes import Assignment, IssuedToken, Node
+from smarthive.security import hash_refresh_token
 from smarthive.services.errors import Conflict, NotFound
 
 

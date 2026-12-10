@@ -13,8 +13,8 @@ import secrets
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from smarthive.api.security import hash_refresh_token
 from smarthive.ingest.handlers import TOPIC_PREFIX
+from smarthive.security import hash_refresh_token
 
 REQUEST_FILTER = f"{TOPIC_PREFIX}/+/token/req"
 _REQUEST = re.compile(r"^smarthive/v1/nodes/([A-Za-z0-9._-]{1,64})/token/req$")

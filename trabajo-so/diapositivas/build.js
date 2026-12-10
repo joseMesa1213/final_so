@@ -138,7 +138,7 @@ const slide = (master, title, notes) => {
     "P1. Tres partes. Primero, qué es SmartHive y qué hace, con una demo en vivo, para que todos entendamos el sistema. Segundo, quiénes lo construyeron y cómo. Tercero, lo que hicimos nosotros: dónde aparece el sistema operativo, el refactor del backend y las mediciones.");
   const cols = [
     ["1", "¿Qué es SmartHive?", ["El problema del apicultor", "La solución y sus tres piezas", "Cómo viaja un dato", "Demo en vivo"]],
-    ["2", "El equipo original", ["El cambio de alcance", "De la idea a la beta", "El proyecto en cifras", "En qué estado lo recibimos"]],
+    ["2", "El equipo original", ["El cambio de alcance", "En qué estado lo recibimos", "Qué quedó pendiente"]],
     ["3", "Nuestro trabajo de SO", ["Conceptos de SO en SmartHive", "Refactor del backend en capas", "Mediciones contra una línea base", "Conclusiones"]],
   ];
   cols.forEach(([n, t, items], i) => {
@@ -342,72 +342,6 @@ const slide = (master, title, notes) => {
   });
 }
 
-// 11 · Cronología
-{
-  const s = slide("CLARO_P2", "De la idea a la versión beta",
-    "P3. En unas seis semanas pasaron de redefinir el alcance a tener todo el flujo funcionando de punta a punta. El repositorio arranca el 6 de octubre; el primer componente integrado fue el ingestor; luego la plataforma del backend, el modelo de detección y el panel. A mediados de noviembre ya tenían la demo de un solo comando que usamos hoy.");
-  const ev = [
-    ["Sprint 2", "Alcance redefinido; backlog de 21 historias de usuario"],
-    ["6 oct", "Repositorio de código y comienzo del sprint 3"],
-    ["13 oct", "Primer PR integrado: el ingestor de telemetría"],
-    ["18 oct", "Backend: API, alertas y tiempo real (17 PR)"],
-    ["23 oct", "Modelo de detección v1 y v2 (YOLO11n)"],
-    ["27 oct", "Panel web en el repositorio"],
-    ["6–8 nov", "Peso, sincronización sin red, fotos y anomalías"],
-    ["15 nov", "Bandeja de alertas y demo de un solo comando"],
-  ];
-  const y0 = 3.1, x0 = 1.2, step = 1.09;
-  s.addShape(pres.shapes.LINE, { x: 0.55, y: y0, w: 8.9, h: 0, line: { color: K.amber, width: 2.5 } });
-  ev.forEach(([d, t], i) => {
-    const cx = x0 + i * step;
-    hex(s, cx - 0.17, y0 - 0.15, 0.34, "", i === ev.length - 1 ? K.rust : K.amber);
-    const up = i % 2 === 0;
-    const bx = cx - 0.85, bw = 1.7;
-    if (up) {
-      T(s, d, { x: bx, y: 1.6, w: bw, h: 0.3, fontSize: 13, bold: true, align: "center", color: K.rust });
-      T(s, t, { x: bx + 0.05, y: 1.92, w: bw - 0.1, h: 0.75, fontSize: 11, align: "center", valign: "top" });
-      s.addShape(pres.shapes.LINE, { x: cx, y: 2.65, w: 0, h: 0.28, line: { color: "D9D1C4", width: 1 } });
-    } else {
-      s.addShape(pres.shapes.LINE, { x: cx, y: y0 + 0.17, w: 0, h: 0.28, line: { color: "D9D1C4", width: 1 } });
-      T(s, d, { x: bx, y: 3.55, w: bw, h: 0.3, fontSize: 13, bold: true, align: "center", color: K.rust });
-      T(s, t, { x: bx + 0.05, y: 3.87, w: bw - 0.1, h: 0.75, fontSize: 11, align: "center", valign: "top" });
-    }
-  });
-}
-
-// 12 · En cifras
-{
-  const s = slide("CLARO_P2", "El proyecto en cifras",
-    "P3. Algunas cifras de la presentación beta del equipo original. 132 commits entre tres repositorios: el principal, el de visión y el del modelo. 27 pull requests integrados. 187 pruebas del backend, más 87 del software del nodo, y 5 flujos de integración continua. Registraban las horas por persona y por categoría: unas 340 horas entre los sprints 2 y 5.");
-  const stats = [
-    ["132", "commits", "en 3 repositorios"],
-    ["27", "pull requests", "integrados en el principal"],
-    ["187", "pruebas del backend", "más 87 del nodo y 5 flujos de CI"],
-    ["≈ 340 h", "de trabajo registradas", "sprints 2 a 5, seis personas"],
-  ];
-  stats.forEach(([n, l, sub], i) => {
-    const x = 0.5 + i * 2.3;
-    card(s, x, 1.2, 2.1, 1.45);
-    T(s, n, { x, y: 1.28, w: 2.1, h: 0.6, fontSize: 28, bold: true, color: K.amber, align: "center", valign: "middle" });
-    T(s, l, { x, y: 1.9, w: 2.1, h: 0.3, fontSize: 12, bold: true, align: "center" });
-    T(s, sub, { x: x + 0.1, y: 2.2, w: 1.9, h: 0.35, fontSize: 10, color: K.taupe, align: "center" });
-  });
-  s.addChart(pres.charts.BAR, [{ name: "Horas", labels: ["Sprint 2", "Sprint 3", "Sprint 4", "Sprint 5"], values: [71, 83.5, 100, 83] }], {
-    x: 0.5, y: 2.85, w: 4.7, h: 2.2, barDir: "col", chartColors: [K.amber],
-    showTitle: true, title: "Horas del equipo por sprint", titleFontSize: 11, titleColor: K.ink, titleFontFace: BODY,
-    showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "General", dataLabelFontSize: 10, dataLabelColor: K.ink, dataLabelFontFace: BODY,
-    catAxisLabelFontSize: 10, catAxisLabelColor: K.taupe, catAxisLabelFontFace: BODY,
-    valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" }, showLegend: false, barGapWidthPct: 60,
-  });
-  card(s, 5.45, 3.0, 4.05, 1.75, K.cream);
-  T(s, "Cómo medían su trabajo", { x: 5.65, y: 3.13, w: 3.7, h: 0.32, fontSize: 13, bold: true });
-  T(s, bullets([
-    "Horas por persona y por categoría: reuniones, investigación, implementación, pruebas",
-    "Burndown y backlog revisados en cada sprint",
-    "Retrospectiva del equipo y otra sobre el uso de IA",
-  ], { gap: 4 }), { x: 5.65, y: 3.5, w: 3.7, h: 1.2, fontSize: 11.5, valign: "top" });
-}
-
 // 13 · Estado en que lo recibimos
 {
   const s = slide("CLARO_P2", "En qué estado lo recibimos",
@@ -471,8 +405,8 @@ const slide = (master, title, notes) => {
 // 15 · Problema y objetivo
 {
   const s = slide("CLARO_P3", "Nuestro problema y objetivo",
-    "P4. El proyecto funcionaba, pero el backend era difícil de mantener: cada archivo de rutas HTTP mezclaba los modelos de datos, el SQL y las reglas del negocio; había módulos sueltos, y el motor de alertas dependía de la capa HTTP. El profesor nos pidió un refactor con buenas prácticas. Nuestro objetivo: hacerlo sin cambiar el comportamiento, y demostrarlo midiendo contra el código original.");
-  card(s, 0.5, 1.25, 4.3, 3.3);
+    "P4. El proyecto funcionaba, pero el backend era difícil de mantener: cada archivo de rutas HTTP mezclaba los modelos de datos, el SQL y las reglas del negocio; había módulos sueltos, y el motor de alertas dependía de la capa HTTP. Nuestro objetivo: hacerlo sin cambiar el comportamiento, y demostrarlo midiendo contra el código original.");
+  card(s, 0.5, 1.25, 4.3, 2.75);
   hex(s, 0.75, 1.5, 0.55, "!", K.rust, K.white, 16);
   T(s, "Mantenibilidad", { x: 1.45, y: 1.5, w: 3.2, h: 0.48, fontSize: 16, bold: true, valign: "middle" });
   T(s, bullets([
@@ -480,7 +414,6 @@ const slide = (master, title, notes) => {
     "Seis módulos sueltos en la raíz del paquete",
     "El motor de alertas dependía de la capa HTTP",
   ], { gap: 8 }), { x: 0.75, y: 2.2, w: 3.85, h: 1.6, fontSize: 12.5, valign: "top" });
-  T(s, "El profesor pidió un refactor del backend con buenas prácticas.", { x: 0.75, y: 3.85, w: 3.85, h: 0.5, fontSize: 11.5, italic: true, color: K.taupe });
   T(s, "Objetivo", { x: 5.2, y: 1.25, w: 4, h: 0.4, fontSize: 16, bold: true, color: K.amber });
   const goals = [
     "Refactorizar el backend con buenas prácticas sin cambiar su comportamiento",
@@ -496,7 +429,7 @@ const slide = (master, title, notes) => {
 // 16 · Capas
 {
   const s = slide("CLARO_P3", "Backend: de un archivo a cuatro capas",
-    "P4. Antes: modelos, SQL y reglas en un mismo archivo. Después: dependencias en un solo sentido. Las rutas solo manejan HTTP; los servicios tienen las reglas y no conocen HTTP (lanzan NotFound, Conflict o Invalid); los repositorios tienen todo el SQL. Executor es un protocolo que solo dice «algo que ejecuta SQL»: es la inversión de dependencias. El contrato de la API no cambió ni un byte.");
+    "P4. Antes: modelos, SQL y reglas en un mismo archivo. Después: dependencias en un solo sentido. Las rutas solo manejan HTTP; los servicios tienen las reglas y no conocen HTTP (lanzan NotFound, Conflict o Invalid); los repositorios tienen todo el SQL. Executor es un protocolo que solo dice «algo que ejecuta SQL»: es la inversión de dependencias. Lo hicimos en 11 de los 12 grupos de rutas (health queda a propósito: un SELECT 1 sin reglas). Las rutas pasaron de 1756 a 743 líneas y el SQL en ellas de 51 llamadas a 1. 35 pruebas unitarias de los servicios con una base falsa y una prueba de arquitectura que falla si una capa importa hacia arriba. El contrato de la API no cambió ni un byte.");
   T(s, "Antes", { x: 0.5, y: 1.2, w: 3, h: 0.3, fontSize: 13, bold: true, color: K.taupe });
   card(s, 0.5, 1.55, 3.6, 2.35);
   T(s, "routes/hives.py · 197 líneas", { x: 0.7, y: 1.72, w: 3.3, h: 0.3, fontFace: CODE, fontSize: 11, bold: true });
@@ -523,18 +456,18 @@ const slide = (master, title, notes) => {
   card(s, 0.5, 4.15, 9.0, 0.8, K.cream);
   T(s, [
     { text: "OpenAPI idéntico byte a byte", options: { bold: true } },
-    { text: "  ·  38 rutas, 39 modelos  ·  4 de 12 recursos en capas: apiarios, colmenas, nodos y alertas" },
+    { text: "  ·  11 de 12 grupos de rutas en capas  ·  rutas: 1756 → 743 líneas  ·  SQL: 51 → 1" },
   ], { x: 0.75, y: 4.15, w: 8.6, h: 0.8, fontSize: 12, valign: "middle" });
 }
 
 // 17 · Resultados
 {
   const s = slide("CLARO_P3", "Igual comportamiento, igual consumo",
-    "P5. Cuatro evidencias de que el refactor no cambió nada visible: el esquema OpenAPI es idéntico byte a byte; el verificador de punta a punta da 138 de 138; la RAM total es la misma; y de paso arreglamos una prueba que fallaba al azar por una condición de carrera con UUIDv7. Sobre la CPU: en la primera corrida pareció subir. Era el pico del final del verificador: se reinicia la API y se prueban seis logins fallidos con Argon2, que gasta CPU a propósito. Con muestras cada 5 s, su altura depende del azar. Además, entre tandas cambió la CPU de todos los servicios por igual: era la máquina. En la tanda controlada e intercalada: 1,16 % contra 1,13 %.");
+    "P5. Cuatro evidencias de que el refactor no cambió nada visible: el esquema OpenAPI es idéntico byte a byte; el verificador de punta a punta da 138 de 138; la RAM total es la misma; y de paso arreglamos una prueba que fallaba al azar por una condición de carrera con UUIDv7. Sobre la CPU: en la primera corrida pareció subir. Era el pico del final del verificador: se reinicia la API y se prueban seis logins fallidos con Argon2, que gasta CPU a propósito. Con muestras cada 5 s, su altura depende del azar. Además, entre tandas cambió la CPU de todos los servicios por igual: era la máquina. En las dos tandas controladas e intercaladas la API consume lo mismo: 1,16 % contra 1,13 % con 4 rutas en capas, y 1,14 % contra 1,14 % con el refactor completo. Un pico de RAM en una corrida fue el mismo efecto: una muestra a mitad de un hash Argon2, que reserva 64 MiB.");
   const stats = [
     ["IDÉNTICO", "esquema OpenAPI", "38 rutas, 39 modelos, byte a byte"],
-    ["138/138", "verify de punta a punta", "6 de 7 corridas; la otra falla fue del verificador"],
-    ["693 → 692", "RAM total (MiB)", "suma de picos por servicio"],
+    ["138/138", "verify de punta a punta", "10 de 11 corridas; la otra falla fue del verificador"],
+    ["711 → 703", "RAM total (MiB)", "suma de picos, refactor completo"],
     ["10/10", "prueba intermitente arreglada", "antes fallaba 1 de cada 10"],
   ];
   stats.forEach(([n, l, sub], i) => {
@@ -545,25 +478,25 @@ const slide = (master, title, notes) => {
     T(s, sub, { x: x + 0.1, y: 2.12, w: 1.9, h: 0.42, fontSize: 9.5, color: K.taupe, align: "center", valign: "top" });
   });
   s.addChart(pres.charts.BAR, [
-    { name: "Original (n=2)", labels: ["Toda la corrida", "Sin la fase final"], values: [2.78, 1.16] },
-    { name: "Nuevo (n=2)", labels: ["Toda la corrida", "Sin la fase final"], values: [2.42, 1.13] },
+    { name: "Original (n=2)", labels: ["4 rutas en capas", "11 rutas en capas"], values: [1.16, 1.14] },
+    { name: "Nuevo (n=2)", labels: ["4 rutas en capas", "11 rutas en capas"], values: [1.13, 1.14] },
   ], {
     x: 0.5, y: 2.8, w: 4.5, h: 2.3, barDir: "col", chartColors: [K.taupe, K.amber],
-    showTitle: true, title: "CPU media de la API (% de un núcleo)", titleFontSize: 11, titleColor: K.ink, titleFontFace: BODY,
-    showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", dataLabelFontSize: 10, dataLabelColor: K.ink, dataLabelFontFace: BODY,
+    showTitle: true, title: "CPU media de la API sin la fase final (% de un núcleo)", titleFontSize: 11, titleColor: K.ink, titleFontFace: BODY,
+    showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00", dataLabelFontSize: 10, dataLabelColor: K.ink, dataLabelFontFace: BODY,
     catAxisLabelFontSize: 10, catAxisLabelColor: K.taupe, catAxisLabelFontFace: BODY,
-    valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" },
+    valAxisHidden: true, valAxisMinVal: 0, valAxisMaxVal: 1.4, valGridLine: { style: "none" }, catGridLine: { style: "none" },
     showLegend: true, legendPos: "b", legendFontSize: 10, legendFontFace: BODY, legendColor: K.ink, barGapWidthPct: 40,
   });
   T(s, "¿La API gasta más CPU?", { x: 5.3, y: 2.9, w: 4.2, h: 0.35, fontSize: 14, bold: true });
-  T(s, "El pico al final de verify es el hash Argon2 de seis logins fallidos más el reinicio de la API; con muestras cada 5 s, su altura depende del azar. Entre tandas, la CPU de todos los servicios cambió por igual (la máquina), así que comparamos una tanda controlada e intercalada: 1,16 % contra 1,13 %.",
+  T(s, "El pico al final de verify es el hash Argon2 de seis logins fallidos más el reinicio de la API; con muestras cada 5 s, su altura depende del azar. Entre tandas, la CPU de todos los servicios cambió por igual (la máquina), así que comparamos dentro de tandas intercaladas: con 4 rutas y con 11, igual consumo.",
     { x: 5.3, y: 3.3, w: 4.2, h: 1.75, fontSize: 11.5, valign: "top" });
 }
 
 // 18 · Conclusiones
 {
   const s = slide("OSCURO", "Conclusiones y limitaciones",
-    "P5. Tres conclusiones. El refactor no cambió el comportamiento. Medir contra una línea base nos evitó atribuirle un costo que no tiene. Y las fallas intermitentes que encontramos eran problemas de tiempo: la resolución del reloj de UUIDv7 y una ventana de medición mal ajustada. Limitaciones: pocas repeticiones, un portátil con nodos simulados y no la Pi, y solo 4 de 12 recursos en capas.");
+    "P5. Tres conclusiones. El refactor no cambió el comportamiento. Medir contra una línea base nos evitó atribuirle un costo que no tiene. Y las fallas intermitentes que encontramos eran problemas de tiempo: la resolución del reloj de UUIDv7 y una ventana de medición mal ajustada. Limitaciones: pocas repeticiones, un portátil con nodos simulados y no la Pi, y un muestreo cada 5 s que no captura bien los picos cortos de Argon2.");
   T(s, "Conclusiones", { x: 0.5, y: 1.2, w: 4, h: 0.35, fontSize: 15, bold: true, color: K.gold });
   const c = [
     "El refactor no cambió el comportamiento: contrato idéntico, 138/138 y consumo dentro del ruido",
@@ -578,9 +511,9 @@ const slide = (master, title, notes) => {
   card(s, 6.2, 1.2, 3.3, 3.1, K.brown);
   T(s, "Limitaciones", { x: 6.45, y: 1.38, w: 2.9, h: 0.35, fontSize: 14, bold: true, color: K.gold });
   T(s, bullets([
-    "Pocas repeticiones: 2 por versión en la tanda controlada",
+    "Pocas repeticiones: 2 por versión en cada tanda controlada",
     "Portátil y nodos simulados, no la Raspberry Pi",
-    "4 de 12 recursos en capas",
+    "Muestreo cada 5 s: los picos de Argon2 salen al azar",
     "Una prueba sigue siendo intermitente",
   ], { gap: 8 }), { x: 6.45, y: 1.85, w: 2.9, h: 2.3, fontSize: 12, color: K.white, valign: "top" });
 }

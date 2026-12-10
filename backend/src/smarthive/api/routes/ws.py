@@ -2,15 +2,18 @@
 
 import asyncio
 import contextlib
-from typing import Any
+from collections.abc import Awaitable, Callable
+from typing import Any, TypeVar
 from uuid import UUID
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from sqlalchemy import text
 
-from smarthive.api.deps import Db
 from smarthive.api.live import Hub, Subscriber
-from smarthive.api.security import InvalidToken, decode_access_token
+from smarthive.db.executor import Executor
+from smarthive.db.transaction import Transaction
+from smarthive.security import InvalidToken, decode_access_token
+from smarthive.services import access, users
+from smarthive.services.users import User
 
 router = APIRouter()
 AUTH_TIMEOUT_S = 10
@@ -18,14 +21,20 @@ MAX_HIVES = 200
 UNAUTHENTICATED = 4401  # application close codes sit in 4000-4999
 SLOW_CLIENT = 4408
 
-_VISIBLE = text(
-    "SELECT h.id FROM hives h JOIN apiaries a ON a.id = h.apiary_id "
-    "WHERE h.id = ANY(CAST(:ids AS uuid[])) AND (:admin OR a.owner_id = :me)"
-)
+T = TypeVar("T")
 
 
-async def _authenticate(socket: WebSocket) -> tuple[UUID, bool] | None:
-    """(user id, is admin) for a first message {"op": "auth", "token": ...}, else None."""
+async def _read(socket: WebSocket, query: Callable[[Executor], Awaitable[T]]) -> T:
+    """Run `query` in a short read-only transaction: a socket lives long, its transactions must not."""
+    db = Transaction(socket.app.state.engine)
+    try:
+        return await query(db)
+    finally:
+        await db.finish(commit=False)
+
+
+async def _authenticate(socket: WebSocket) -> User | None:
+    """The user for a first message {"op": "auth", "token": ...}, else None."""
     try:
         msg = await asyncio.wait_for(socket.receive_json(), AUTH_TIMEOUT_S)
         claims = decode_access_token(socket.app.state.settings.jwt_secret, msg["token"])
@@ -33,30 +42,18 @@ async def _authenticate(socket: WebSocket) -> tuple[UUID, bool] | None:
             return None
     except (TimeoutError, InvalidToken, KeyError, TypeError, ValueError):
         return None
-    db = Db(socket.app.state.engine)
-    try:
-        found = (
-            await db.execute(text("SELECT role FROM users WHERE id = :id"), {"id": claims.user_id})
-        ).first()
-    finally:
-        await db.finish(commit=False)
-    return (claims.user_id, found.role == "admin") if found else None
+    return await _read(socket, lambda db: users.get(db, claims.user_id))
 
 
-async def _visible(socket: WebSocket, user_id: UUID, admin: bool, wanted: Any) -> list[str]:
+async def _visible(socket: WebSocket, user: User, wanted: Any) -> list[str]:
     """The hive ids among `wanted` the user may see. The others are dropped without a word."""
     if not isinstance(wanted, list):
         return []
     try:
-        ids = [str(UUID(str(h))) for h in wanted[:MAX_HIVES]]
+        ids = [UUID(str(h)) for h in wanted[:MAX_HIVES]]
     except ValueError:
         return []
-    db = Db(socket.app.state.engine)
-    try:
-        rows = (await db.execute(_VISIBLE, {"ids": ids, "admin": admin, "me": user_id})).all()
-    finally:
-        await db.finish(commit=False)
-    return [str(r.id) for r in rows]
+    return [str(h) for h in await _read(socket, lambda db: access.hives(db, user, ids))]
 
 
 async def _pump(socket: WebSocket, sub: Subscriber) -> None:
@@ -71,13 +68,12 @@ async def _pump(socket: WebSocket, sub: Subscriber) -> None:
 @router.websocket("/api/v1/ws")
 async def live(socket: WebSocket) -> None:
     await socket.accept()
-    who = await _authenticate(socket)
-    if who is None:
+    user = await _authenticate(socket)
+    if user is None:
         await socket.close(UNAUTHENTICATED)
         return
-    user_id, admin = who
     hub: Hub = socket.app.state.hub
-    sub = Subscriber(admin)
+    sub = Subscriber(user.role == "admin")
     hub.add(sub)
     pump = asyncio.create_task(_pump(socket, sub))
     try:
@@ -86,7 +82,7 @@ async def live(socket: WebSocket) -> None:
         while not pump.done():
             msg = await socket.receive_json()
             if isinstance(msg, dict) and msg.get("op") == "subscribe":
-                sub.hives = set(await _visible(socket, user_id, admin, msg.get("hives")))
+                sub.hives = set(await _visible(socket, user, msg.get("hives")))
                 await socket.send_json({"type": "subscribed", "hives": sorted(sub.hives)})
     except (WebSocketDisconnect, RuntimeError, ValueError):
         pass

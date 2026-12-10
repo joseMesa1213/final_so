@@ -1,0 +1,12 @@
+Calidad del backend con el refactor completo (commit 6a7bb07, fases 0 a 6), 2026-12-10
+Mismo entorno que la línea base.
+
+ruff check .             -> All checks passed!
+ruff format --check .    -> 154 files already formatted
+mypy (strict)            -> Success: no issues found in 153 source files
+pytest tests/unit        -> 155 passed (113 + 35 de servicios con FakeDb + 7 de arquitectura)
+pytest tests/integration -> 123 passed, 1 skipped (77.0 s)
+OpenAPI                  -> idéntico byte a byte a base/openapi.json (38 rutas, 39 esquemas)
+
+Rutas HTTP (api/routes/*.py): 1756 líneas y 51 llamadas a text() en base-original;
+743 líneas y 1 (health, SELECT 1) ahora.

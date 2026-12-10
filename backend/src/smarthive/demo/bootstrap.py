@@ -27,7 +27,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from smarthive.alerts.engine import evaluate_all
-from smarthive.api.security import hash_password
+from smarthive.security import hash_password
 
 GUEST_EMAIL = "guest@smarthive.dev"
 STEP = timedelta(minutes=10)

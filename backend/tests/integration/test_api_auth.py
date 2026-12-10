@@ -11,8 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from smarthive.api.app import create_app
 from smarthive.api.ratelimit import FailureLimiter
-from smarthive.api.security import create_access_token, hash_password
 from smarthive.config import Settings
+from smarthive.security import create_access_token, hash_password
 
 pytestmark = pytest.mark.integration
 
