@@ -6,8 +6,11 @@ deal with HTTP: parameters, cursors and status codes.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Generic, Protocol, TypeVar
 from uuid import UUID
+
+from smarthive.services.errors import Invalid
 
 T = TypeVar("T")
 
@@ -40,3 +43,14 @@ class Page(Generic[T]):
 def paginate(fetched: Sequence[T], limit: int) -> Page[T]:
     """`fetched` holds up to `limit + 1` items: the extra one only says that another page exists."""
     return Page(list(fetched[:limit]), len(fetched) > limit)
+
+
+def window(start: datetime | None, end: datetime | None, days: int) -> tuple[datetime, datetime]:
+    """A time range [start, end): `end` defaults to now and `start` to `days` before `end`."""
+    end = end or datetime.now(UTC)
+    start = start or end - timedelta(days=days)
+    if start.tzinfo is None or end.tzinfo is None:
+        raise Invalid("start and end need a timezone offset")
+    if start >= end:
+        raise Invalid("start must be before end")
+    return start, end
