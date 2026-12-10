@@ -1,5 +1,5 @@
 """Why a service refused an operation, without HTTP in it. `smarthive.api.errors` turns each one into a
-problem document (404, 409 or 422) with the same title and detail."""
+problem document (403, 404, 409, 413, 415 or 422) with the same title and detail."""
 
 
 class ServiceError(Exception):
@@ -7,6 +7,10 @@ class ServiceError(Exception):
         super().__init__(title)
         self.title = title
         self.detail = detail
+
+
+class Forbidden(ServiceError):
+    """The caller is known but may not do this."""
 
 
 class NotFound(ServiceError):
@@ -19,3 +23,11 @@ class Conflict(ServiceError):
 
 class Invalid(ServiceError):
     """The request is well formed but its values break a rule."""
+
+
+class TooLarge(ServiceError):
+    """The payload is bigger than allowed."""
+
+
+class UnsupportedMedia(ServiceError):
+    """The payload is not of an accepted type."""
