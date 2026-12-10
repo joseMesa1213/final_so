@@ -1,4 +1,4 @@
-# Informe técnico: refactor y reproducibilidad de SmartHive
+# Informe técnico: refactor del backend de SmartHive
 
 **Curso:** Sistemas Operativos, trabajo final
 **Equipo:** _Carlos Forero_, _Karen Michelle Jimenez_, _Jose Luis Cruz_, _Jose David Mesa_, _Sara Galván O_
@@ -9,12 +9,9 @@
 
 SmartHive monitorea colmenas de forma remota. Un nodo en la colmena (Raspberry Pi 3B) mide temperatura y humedad y detecta plagas con visión por computador. Envía los resultados por MQTT a un servidor que los guarda, genera alertas y alimenta un panel web. El servidor es un monolito modular en Python que corre como nueve servicios en contenedores: broker MQTT, TimescaleDB, ingestor, worker, API, proxy, frontend, correo y simulador.
 
-El proyecto ya funcionaba, pero tenía dos problemas:
+El proyecto ya funcionaba, pero tenía un problema de **mantenibilidad**: en el backend, cada archivo de rutas HTTP mezclaba los modelos de datos, las consultas SQL y las reglas del negocio. Además había seis módulos sueltos en la raíz del paquete, y el motor de alertas dependía de la capa HTTP.
 
-1. **Mantenibilidad.** En el backend, cada archivo de rutas HTTP mezclaba los modelos de datos, las consultas SQL y las reglas del negocio. Además había seis módulos sueltos en la raíz del paquete, y el motor de alertas dependía de la capa HTTP.
-2. **Reproducibilidad.** En Linux con SELinux en modo Enforcing (Fedora, RHEL), la demo no arrancaba sin comandos manuales y 10 de las 124 pruebas de integración fallaban. En el CI del proyecto (Ubuntu, sin SELinux) el problema no se veía.
-
-**Objetivo:** refactorizar el backend con buenas prácticas **sin cambiar su comportamiento**, hacer que el sistema se reproduzca en Linux con Podman sin privilegios y SELinux activo, y **demostrar con mediciones** que el comportamiento y el consumo de recursos se mantienen.
+**Objetivo:** refactorizar el backend con buenas prácticas **sin cambiar su comportamiento**, y **demostrar con mediciones** contra una línea base (el código original) que el comportamiento y el consumo de recursos se mantienen.
 
 ## 2. Fundamentación
 
@@ -28,37 +25,17 @@ Los servicios se comunican por la red interna de la demo o a través de PostgreS
 
 Usamos **Podman rootless**: los contenedores los lanza un usuario normal, sin demonio con permisos de root. Gracias a un *user namespace*, el usuario root dentro del contenedor corresponde a un usuario sin privilegios en el host. Una consecuencia práctica es que el socket de control del motor no está en `/var/run/docker.sock` sino en `$XDG_RUNTIME_DIR/podman/podman.sock`, un directorio en RAM propio del usuario. El verificador de la demo necesita ese socket para detener y arrancar servicios durante las pruebas de resiliencia. Para eso escribimos un archivo de ajuste (`trabajo-so/compose/verify.podman.yml`).
 
-### 2.3 Control de acceso obligatorio: SELinux
-
-Los permisos clásicos de Unix (dueño, grupo, otros) son de **control de acceso discrecional**: el dueño de un archivo decide quién lo lee. **SELinux** agrega una capa de **control de acceso obligatorio**: cada proceso y cada archivo llevan una etiqueta, y una política del sistema decide qué tipos de proceso pueden acceder a qué tipos de archivo, sin importar los permisos Unix.
-
-- Los procesos de un contenedor corren en el dominio `container_t`.
-- Los archivos del directorio personal tienen la etiqueta `user_home_t`, y los de `/tmp`, la etiqueta `user_tmp_t`.
-- La política **no deja** que `container_t` lea ninguno de esos dos tipos. Solo puede leer `container_file_t`.
-
-Por eso mosquitto (con `Unable to open config file`) y caddy (con `permission denied`) no podían leer su configuración montada desde el repositorio, aunque los permisos Unix lo permitieran.
-
-**Decisión de diseño.** Evaluamos tres soluciones:
-
-| Opción | Efecto | Por qué sí o por qué no |
-|---|---|---|
-| `chcon -t container_file_t` a mano | cambia la etiqueta en el host | no queda en el repositorio: hay que repetirlo en cada clon |
-| `security_opt: label=disable` | el contenedor corre sin confinamiento SELinux | apaga la protección; la usamos **solo** en el verificador, que necesita el socket del motor |
-| **opción `z` en el montaje** | el motor reetiqueta el archivo como `container_file_t` compartido | queda en el repositorio, mantiene el confinamiento y se ignora en sistemas sin SELinux |
-
-Elegimos `z` (minúscula, contenido compartible entre contenedores) y no `Z` (mayúscula, privado para un solo contenedor), porque mosquitto, caddy y las pruebas montan los mismos archivos.
-
-### 2.4 Concurrencia y transacciones en la API
+### 2.3 Concurrencia y transacciones en la API
 
 La API usa **asyncio**: un solo proceso con un bucle de eventos atiende muchas peticiones a la vez, alternando entre ellas mientras esperan E/S de la base de datos. Cada petición abre **una transacción** la primera vez que necesita la base de datos. Si la ruta termina bien se confirma, y si lanza una excepción se revierte.
 
 El refactor preserva ese límite transaccional: los servicios y repositorios reciben la misma sesión de la petición y nunca abren otra. Para que esas capas no dependan de la capa HTTP, definimos un **protocolo** `Executor`, que solo exige "ejecutar SQL en la transacción abierta". La sesión de la API lo cumple sin declararlo, por **tipado estructural**. Con eso aplicamos la **inversión de dependencias**: las capas internas dependen de una abstracción y no de la implementación HTTP.
 
-### 2.5 Tiempo y orden de eventos
+### 2.4 Tiempo y orden de eventos
 
 Los identificadores **UUIDv7** empiezan con una marca de tiempo en **milisegundos**, así que se ordenan por momento de creación. Dentro de un mismo milisegundo, el resto del identificador es aleatorio. Una prueba creaba dos fotos seguidas, normalmente en el mismo milisegundo, y luego el filtro las procesaba **en orden de nombre**. El resultado dependía del azar: es una **condición de carrera** causada por la resolución finita del reloj. Lo arreglamos imponiendo el orden: cada foto se procesa antes de crear la siguiente.
 
-### 2.6 Lo que el proyecto ya traía (contexto)
+### 2.5 Lo que el proyecto ya traía (contexto)
 
 El nodo aplica otros conceptos del curso, que mantuvimos sin cambios:
 
@@ -75,9 +52,9 @@ Comparamos tres estados del mismo repositorio, en la misma máquina y con el mis
 |---|---|
 | `base` | código original (`base-original`) |
 | `refactor` | después del refactor del backend (commit `e087d18`) |
-| `final` | después de los arreglos de SELinux y de la condición de carrera (commit `7dce6db`), arrancando como un clon recién descargado |
+| `final` | después del arreglo de la condición de carrera (commit `7dce6db`), arrancando como un clon recién descargado |
 
-**Entorno:** Fedora 44 (kernel 7.2), Podman 5.8 rootless con SELinux en modo Enforcing, 16 CPU, 30 GiB de RAM, Python 3.14.
+**Entorno:** Fedora 44 (kernel 7.2), Podman 5.8 rootless, 16 CPU, 30 GiB de RAM, Python 3.14.
 
 **Mediciones:**
 
@@ -107,12 +84,10 @@ Por ejemplo, el archivo de rutas de colmenas pasó de 197 líneas con todo mezcl
 | Esquema OpenAPI | referencia | **idéntico byte a byte** | idéntico |
 | ruff, mypy --strict | sin errores | sin errores | sin errores |
 | Pruebas unitarias | 113/113 | 113/113 | 113/113 |
-| Pruebas de integración | 112 pasan, 11 fallan | 113 pasan, 10 fallan | **123 pasan, 0 fallan** |
-| Duración de las pruebas de integración | 296 s | 296 s | **80 s** |
 | Verificador de punta a punta | 138/138 | 138/138 | **138/138** |
-| Demo en un clon nuevo con SELinux | requiere `chcon` manual | requiere `chcon` manual | **arranca sola** |
+| Prueba de imágenes, 10 repeticiones | falla 1 de 10 | — | **pasa 10 de 10** |
 
-La duración de las pruebas bajó de 296 a 80 s porque cada prueba del broker esperaba 120 s, el tiempo máximo de espera, a un mosquitto que nunca arrancaba.
+La prueba de imágenes fallaba al azar por la condición de carrera de la sección 2.4.
 
 ### 4.3 Recursos (cgroups durante el verificador)
 
@@ -161,9 +136,8 @@ Es una diferencia observada y **no concluyente**.
 ## 6. Conclusiones
 
 1. **El refactor no cambió el comportamiento.** El contrato HTTP es idéntico byte a byte, las 138 comprobaciones de punta a punta pasan y el consumo de recursos queda dentro del ruido. El backend quedó organizado por responsabilidades, con dependencias en un solo sentido.
-2. **El problema de reproducibilidad era de control de acceso, no del código.** Con SELinux, los permisos Unix no alcanzan: importa la etiqueta del archivo. La opción `z` lo resuelve dentro del repositorio, sin apagar el confinamiento. Las pruebas pasaron de 11 fallas a 0 y la demo arranca en un clon nuevo sin pasos manuales.
-3. **Medir obliga a explicar.** El aumento aparente de CPU de la API resultó ser un efecto de muestreo sobre un pico que ya existía (Argon2). Al repetir, apareció además un efecto del entorno que afectaba a todos los servicios por igual. Solo la comparación intercalada y controlada permitió concluir que el consumo es el mismo (1,16 % contra 1,13 %).
-4. **Las pruebas intermitentes suelen ser problemas de tiempo.** Las tres que encontramos dependían del reloj: la resolución de milisegundos de UUIDv7, una hora fijada al importar el archivo y una ventana de 28 s que contiene 2 o 3 lecturas de un ciclo de 10 s según la fase.
+2. **Medir obliga a explicar.** El aumento aparente de CPU de la API resultó ser un efecto de muestreo sobre un pico que ya existía (Argon2). Al repetir, apareció además un efecto del entorno que afectaba a todos los servicios por igual. Solo la comparación intercalada y controlada permitió concluir que el consumo es el mismo (1,16 % contra 1,13 %).
+3. **Las pruebas intermitentes suelen ser problemas de tiempo.** Las tres que encontramos dependían del reloj: la resolución de milisegundos de UUIDv7, una hora fijada al importar el archivo y una ventana de 28 s que contiene 2 o 3 lecturas de un ciclo de 10 s según la fase.
 
 **Trabajo futuro:**
 - pasar a capas las 8 rutas restantes;
