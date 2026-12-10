@@ -1,0 +1,12 @@
+{
+  "name": "smarthive-diapositivas",
+  "private": true,
+  "description": "Genera trabajo-so/SmartHive-SO.pptx",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "jszip": "^3.10.2",
+    "pptxgenjs": "^3.12.0"
+  }
+}

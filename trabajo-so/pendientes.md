@@ -9,11 +9,10 @@ Lo técnico está terminado y en el repositorio.
 | Entregable | Estado | Dónde |
 |---|---|---|
 | Refactor del backend (4 de 12 recursos en capas) | Hecho | `backend/src/smarthive/` |
-| Reproducible con Podman rootless y SELinux | Hecho | `demo/`, `infra/`, `trabajo-so/compose/` |
 | Mediciones contra la línea base (7 corridas) | Hecho | `trabajo-so/resultados/` |
 | Informe técnico | Hecho | `trabajo-so/INFORME.md` |
 | Guion de la sustentación | Hecho, **falta repartir las partes** | `trabajo-so/GUION.md` |
-| Diapositivas (7) | Hechas | `trabajo-so/SmartHive-SO.pptx` |
+| Diapositivas (18): contexto del proyecto, equipo original y nuestro trabajo | Hechas | `trabajo-so/SmartHive-SO.pptx` (generador en `trabajo-so/diapositivas/`) |
 | GitHub Actions | Pasan | pestaña *Actions* del repositorio |
 
 ## Lo que falta (lo hace el equipo)
@@ -26,27 +25,28 @@ Lo técnico está terminado y en el repositorio.
   - la portada de `SmartHive-SO.pptx`.
 - [ ] Asignar las partes P1–P5 del guion. **Todos deben hablar.**
 
-| Parte | Minutos | Tema |
+| Parte | Diapositivas | Tema |
 |---|---|---|
-| P1 | 0:00–1:30 | Problema y objetivo |
-| P2 | 1:30–3:00 | Fundamentación: conceptos de SO |
-| P3 | 3:00–5:30 | Demo 1: el sistema funcionando |
-| P4 | 5:30–8:00 | Demo 2: resiliencia, SELinux y refactor |
-| P5 | 8:00–11:00 | Resultados y conclusiones |
-| Todos | 11:00–15:00 | Preguntas (cada uno responde las de su parte) |
+| P1 | 1–4 | Qué es SmartHive: el problema y la solución |
+| P2 | 5–8 | Cómo funciona y demo en vivo |
+| P3 | 9–12 | Lo que hizo el equipo original |
+| P4 | 13–15 | El SO dentro de SmartHive y el refactor |
+| P5 | 16–18 | Resultados y conclusiones |
+| Todos | 18 | Preguntas (cada uno responde las de su parte) |
 
 ### 2. Ensayo
 
-- [ ] Hacer al menos un ensayo completo de 15 minutos, con la demo en vivo y cronómetro.
+- [ ] Hacer al menos un ensayo completo, con la demo en vivo.
 - [ ] Repasar las preguntas probables que están al final de `GUION.md`.
 
 ### 3. Plan B
 
 - [ ] Sacar capturas de pantalla por si la demo falla en vivo:
-  - `ls -Z` del archivo de prueba, antes y después;
-  - el `Permission denied` sin `z` y la lectura correcta con `z`;
-  - el `diff` del OpenAPI con la salida `IDÉNTICO`;
+  - el panel con las cinco colmenas;
+  - la alerta del avispón con la foto y la caja de detección;
+  - el correo en Mailpit;
   - el reporte de `verify` con 138/138.
+- La diapositiva 7 ya tiene capturas del panel, del avispón y del correo.
 - [ ] Tener a mano `trabajo-so/resultados/` por si hay que mostrar los datos sin ejecutar nada.
 
 ### 4. Antes de presentar (el mismo día)
@@ -55,13 +55,6 @@ Lo técnico está terminado y en el repositorio.
 
   ```bash
   cd demo && docker compose down -v && docker compose up -d
-  ```
-
-- [ ] Devolver la etiqueta original al archivo de la demo de SELinux:
-
-  ```bash
-  restorecon -F ~/so-demo-selinux.txt
-  ls -Z ~/so-demo-selinux.txt   # debe decir user_home_t
   ```
 
 - [ ] Esperar unos 5 minutos a que los simuladores generen datos antes de abrir el panel.
