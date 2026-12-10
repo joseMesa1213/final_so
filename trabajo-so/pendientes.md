@@ -8,8 +8,8 @@ Lo técnico está terminado y en el repositorio.
 
 | Entregable | Estado | Dónde |
 |---|---|---|
-| Refactor del backend (4 de 12 recursos en capas) | Hecho | `backend/src/smarthive/` |
-| Mediciones contra la línea base (7 corridas) | Hecho | `trabajo-so/resultados/` |
+| Refactor del backend (11 de 12 grupos de rutas en capas, pruebas de servicios y de arquitectura) | Hecho | `backend/src/smarthive/` |
+| Mediciones contra la línea base (11 corridas en tres tandas) | Hecho | `trabajo-so/resultados/` |
 | Informe técnico | Hecho | `trabajo-so/INFORME.md` |
 | Guion de la sustentación | Hecho, **falta repartir las partes** | `trabajo-so/GUION.md` |
 | Diapositivas (16): contexto del proyecto, equipo original y nuestro trabajo | Hechas | `trabajo-so/SmartHive-SO.pptx` (generador en `trabajo-so/diapositivas/`) |
@@ -64,13 +64,9 @@ Lo técnico está terminado y en el repositorio.
 
 No hace falta hacerlo para presentar. Si preguntan, se responde como trabajo futuro.
 
-- 8 rutas siguen sin capas: images, exports, management, auth, me, ws, readings y health.
-- El motor de alertas (`engine`, `rules`, `delivery`) todavía importa `Db` de la capa HTTP.
-- Las funciones de hash de `api/security` se usan fuera de la API.
-- Queda SQL en `api/deps`.
-- No hay pruebas unitarias de los servicios con un `Executor` falso.
+- `health` sigue sin capas, a propósito: es un `SELECT 1` de diagnóstico con su propia conexión, sin reglas que separar.
 - `test_anomalies` sigue siendo intermitente (falla más o menos 1 de cada 10 veces).
-- Solo 2 corridas por versión en la comparación controlada, en un portátil con nodos simulados, no en la Raspberry Pi.
+- Solo 2 corridas por versión en cada comparación controlada, en un portátil con nodos simulados, no en la Raspberry Pi.
 
 ## Reglas que se mantienen
 

@@ -29,7 +29,9 @@ Usamos **Podman rootless**: los contenedores los lanza un usuario normal, sin de
 
 La API usa **asyncio**: un solo proceso con un bucle de eventos atiende muchas peticiones a la vez, alternando entre ellas mientras esperan E/S de la base de datos. Cada petición abre **una transacción** la primera vez que necesita la base de datos. Si la ruta termina bien se confirma, y si lanza una excepción se revierte.
 
-El refactor preserva ese límite transaccional: los servicios y repositorios reciben la misma sesión de la petición y nunca abren otra. Para que esas capas no dependan de la capa HTTP, definimos un **protocolo** `Executor`, que solo exige "ejecutar SQL en la transacción abierta". La sesión de la API lo cumple sin declararlo, por **tipado estructural**. Con eso aplicamos la **inversión de dependencias**: las capas internas dependen de una abstracción y no de la implementación HTTP.
+El refactor preserva ese límite transaccional: los servicios y repositorios reciben la misma sesión de la petición y nunca abren otra. Para que esas capas no dependan de la capa HTTP, definimos un **protocolo** `Executor`, que solo exige "ejecutar SQL en la transacción abierta". La transacción de la API (`db/transaction.py`) lo cumple sin declararlo, por **tipado estructural**. Con eso aplicamos la **inversión de dependencias**: las capas internas dependen de una abstracción y no de la implementación HTTP. La misma abstracción permite probar los servicios con una base de datos falsa, sin PostgreSQL.
+
+Las descargas son la excepción al límite transaccional, y ya lo eran antes: el archivo se sigue enviando después de que la ruta termina, así que no puede usar la transacción de la petición. Para ellas definimos un segundo protocolo, `Streamer` ("entregar las filas de una consulta por partes"). Su implementación abre una conexión propia con un **cursor del lado del servidor**, de modo que un rango largo nunca está completo en la memoria del proceso.
 
 ### 2.4 Tiempo y orden de eventos
 
@@ -53,15 +55,16 @@ Comparamos tres estados del mismo repositorio, en la misma máquina y con el mis
 | `base` | código original (`base-original`) |
 | `refactor` | después del refactor del backend (commit `e087d18`) |
 | `final` | después del arreglo de la condición de carrera (commit `7dce6db`), arrancando como un clon recién descargado |
+| `completo` | refactor terminado: 11 de 12 grupos de rutas en capas, pruebas de servicios y de arquitectura (commit `6a7bb07`) |
 
 **Entorno:** Fedora 44 (kernel 7.2), Podman 5.8 rootless, 16 CPU, 30 GiB de RAM, Python 3.14.
 
 **Mediciones:**
 
 1. **Contrato HTTP.** Un script (`trabajo-so/scripts/openapi.py`) genera el esquema OpenAPI completo de la API: 38 rutas y 39 modelos, con parámetros, tipos y respuestas. El de antes y el de después se comparan con `diff`. Si son idénticos, ningún cliente puede notar el cambio.
-2. **Calidad.** Linter y formato (`ruff`), tipos estáticos en modo estricto (`mypy --strict`), 113 pruebas unitarias y 124 pruebas de integración contra PostgreSQL y Mosquitto reales en contenedores.
+2. **Calidad.** Linter y formato (`ruff`), tipos estáticos en modo estricto (`mypy --strict`), pruebas unitarias (113 en el original, 155 al final) y 124 pruebas de integración contra PostgreSQL y Mosquitto reales en contenedores.
 3. **Sistema completo.** El verificador de la demo hace 138 comprobaciones de punta a punta: ingesta, alertas, correo, caída del broker, caída del ingestor, reinicio de la API, backup y restauración, *rate limit* y límite de subida. Mientras tanto, `trabajo-so/scripts/medir.sh` muestrea cada 5 s la CPU y la memoria del cgroup de cada contenedor.
-4. **Repetición.** 7 corridas completas: 3 del código original y 4 del nuevo. Las últimas 4 se hicieron intercaladas (original, nuevo, original, nuevo) con `trabajo-so/scripts/corrida.sh`: stack limpio, 300 s de espera y verificador. Se resumen con media, desviación estándar y rango (`agrupar.py`).
+4. **Repetición.** 11 corridas completas en tres tandas: 5 del código original y 6 del nuevo. La segunda y la tercera tanda se hicieron intercaladas (original, nuevo, original, nuevo) con `trabajo-so/scripts/corrida.sh`: stack limpio, 300 s de espera y verificador. La tercera compara el original con el refactor completo. Se resumen con media, desviación estándar y rango (`agrupar.py`).
 5. **Intermitencia.** Las pruebas sospechosas se corrieron 10 veces sobre el código original y 10 sobre el corregido.
 
 ## 4. Resultados
@@ -70,22 +73,31 @@ Comparamos tres estados del mismo repositorio, en la misma máquina y con el mis
 
 | Cambio | Detalle |
 |---|---|
-| Módulos sueltos → paquetes | `demo/` (datos de demostración), `jobs/` (trabajo en segundo plano), `media/` (miniaturas) |
-| Capas en 4 recursos | apiarios, colmenas, nodos y alertas: `routes` (HTTP) → `services` (reglas) → `repositories` (SQL) → `Executor` |
-| Errores sin HTTP | los servicios lanzan `NotFound`, `Conflict` e `Invalid`, y la capa API los traduce a la misma respuesta 404, 409 o 422 de antes |
-| Dependencia invertida eliminada | el motor de alertas ya no importa la capa HTTP |
+| Módulos sueltos → paquetes | `demo/` (datos de demostración), `jobs/` (trabajo en segundo plano), `media/` (miniaturas y almacenamiento de imágenes) |
+| Capas en 11 de 12 grupos de rutas | `routes` (HTTP) → `services` (reglas) → `repositories` (SQL) → `Executor`. Solo `health` queda como está, a propósito: es un `SELECT 1` de diagnóstico con su propia conexión, sin reglas que separar |
+| Errores sin HTTP | los servicios lanzan `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `TooLarge`, `UnsupportedMedia` e `Invalid`, y la capa API los traduce a la misma respuesta de antes (401, 403, 404, 409, 413, 415 o 422) |
+| Dependencia invertida eliminada | nada fuera de la capa API la importa: el motor de alertas, el ingestor y los servicios dependen de `Executor`, y las funciones de hash pasaron a `security.py` |
+| Pruebas unitarias de los servicios | 35 pruebas con una base de datos falsa que cumple `Executor`: visibilidad por rol, transiciones de alertas, rotación y reutilización del token de refresco, subida idempotente de imágenes. Corren en un segundo |
+| Prueba de arquitectura | lee los imports con `ast` y falla, con archivo y línea, si una capa importa hacia arriba |
 
-Por ejemplo, el archivo de rutas de colmenas pasó de 197 líneas con todo mezclado a 58 líneas que solo manejan HTTP.
+| | original | después |
+|---|---|---|
+| Líneas en los archivos de rutas (`api/routes/`) | 1756 | **743** |
+| Llamadas a SQL (`text()`) en las rutas | 51 | **1** (`health`) |
+| Pruebas unitarias | 113 | **155** |
+
+Por ejemplo, el archivo de rutas de colmenas pasó de 197 líneas con todo mezclado a 58, y el de imágenes, de 258 a 103 líneas que solo manejan HTTP.
 
 ### 4.2 Comportamiento y calidad
 
-| | base | refactor | final |
-|---|---|---|---|
-| Esquema OpenAPI | referencia | **idéntico byte a byte** | idéntico |
-| ruff, mypy --strict | sin errores | sin errores | sin errores |
-| Pruebas unitarias | 113/113 | 113/113 | 113/113 |
-| Verificador de punta a punta | 138/138 | 138/138 | **138/138** |
-| Prueba de imágenes, 10 repeticiones | falla 1 de 10 | — | **pasa 10 de 10** |
+| | base | refactor | final | completo |
+|---|---|---|---|---|
+| Esquema OpenAPI | referencia | **idéntico byte a byte** | idéntico | **idéntico** |
+| ruff, mypy --strict | sin errores | sin errores | sin errores | sin errores |
+| Pruebas unitarias | 113/113 | 113/113 | 113/113 | **155/155** |
+| Pruebas de integración | — | — | — | 123 pasan, 1 omitida |
+| Verificador de punta a punta | 138/138 | 138/138 | **138/138** | **138/138** (2 de 2) |
+| Prueba de imágenes, 10 repeticiones | falla 1 de 10 | — | **pasa 10 de 10** | — |
 
 La prueba de imágenes fallaba al azar por la condición de carrera de la sección 2.4.
 
@@ -114,33 +126,43 @@ Como el muestreo toma una foto cada 5 s, la altura del pico depende de en qué i
 | CPU media total de los servicios | 17,7 ± 0,3 % | 16,9 ± 0,7 % |
 | Suma de picos de RAM | 693,5 ± 0,4 MiB | 692,1 ± 3,9 MiB |
 
-**El refactor no cambia el consumo de recursos**: la diferencia es menor que la variación entre corridas de una misma versión. El detalle de las 7 corridas está en `trabajo-so/resultados/README.md`.
+**El refactor no cambia el consumo de recursos**: la diferencia es menor que la variación entre corridas de una misma versión.
+
+**Tercera tanda: el refactor completo.** Con las 11 rutas en capas repetimos la comparación con el mismo protocolo, intercalada (original, completo, original, completo):
+
+| Métrica (3.ª tanda) | Original (n=2) | Completo (n=2) |
+|---|---|---|
+| CPU media de la API sin la fase final | **1,14 ± 0,01 %** | **1,14 ± 0,02 %** |
+| CPU media total de los servicios | 16,0 ± 0,2 % | 16,9 ± 0,7 % |
+| Suma de picos de RAM sin la fase final | 711,4 ± 0,2 MiB | 703,1 ± 4,1 MiB |
+| Verificador | 138 y 138 | 138 y 138 |
+
+La CPU de la API es la misma hasta el segundo decimal. Medimos la RAM sin la fase final porque en una corrida del refactor completo la suma de picos dio 738 MiB. Ese valor sale de **una sola muestra**: la última, durante los inicios de sesión fallidos, en la que la API pasó de 72 a 109 MiB. Cada hash Argon2id reserva 64 MiB por diseño, y si la foto cae a mitad de un hash, la API aparece con esa memoria de más. Es el mismo efecto de muestreo que el pico de CPU de la primera corrida; sin esa fase, la suma de esa corrida es la más baja de las cuatro (700 MiB). El detalle de las 11 corridas está en `trabajo-so/resultados/README.md`.
 
 **Latencias.** La alerta de Varroa tardó 36 s en la base, 68 s en el refactor y 52 s en la versión final. En otra corrida de la línea base había tardado 161 s. Estas latencias no miden la API: las dominan el ciclo de 15 s del worker y el azar del simulador, que decide cuándo aparece cada plaga. La imagen del avispón tardó en aparecer 2 y 4 s en el original y 8 y 8 s en el nuevo, en la segunda tanda, y el correo, que la adjunta, sigue la misma tendencia. No la atribuimos al refactor por tres razones:
 - la ruta de imágenes no cambió: `images.py` solo cambió un import y la miniatura se movió de carpeta sin tocar su contenido;
 - el verificador mide en saltos de 2 s;
 - con todas las corridas, los rangos se solapan (2–10 s y 8–14 s).
 
-Es una diferencia observada y **no concluyente**.
+Era una diferencia observada y **no concluyente**, y la tercera tanda la resolvió: con la ruta de imágenes ya en capas, la imagen tardó 2 y 12 s en el original y 2 y 12 s en el refactor completo. Depende de cuándo el simulador genera el avispón, no del código de la API.
 
 **Una comprobación intermitente del verificador.** En una corrida del código original, el verificador dio 137/138 al comprobar que «el broker conserva la cola mientras el ingestor está caído». **No se perdieron datos.** Los logs de mosquitto muestran que restauró la sesión persistente del ingestor y le entregó los mensajes que se acumularon mientras estuvo caído, y las lecturas están en la base. La causa está en el verificador: cuenta las lecturas de una ventana de 28 s y exige 3, pero los nodos envían cada 10 s, así que según la fase entran 3 o solo 2. Esta vez la tercera quedó fuera por 27 ms. Lo arreglamos después de terminar las mediciones, para no cambiar el instrumento a mitad de la comparación: la ventana pasa a 30 s, que con un ciclo de 10 s siempre contiene 3 lecturas, y se sigue exigiendo 3.
 
 ## 5. Limitaciones
 
-- **Pocas repeticiones.** La comparación controlada usa 2 corridas por versión. Alcanza para descartar diferencias grandes, no para detectar diferencias muy pequeñas. Las 7 corridas se hicieron en dos tandas con condiciones distintas de la máquina.
-- **Muestreo cada 5 s.** No captura bien los picos cortos, como el de Argon2.
+- **Pocas repeticiones.** Cada comparación controlada usa 2 corridas por versión. Alcanza para descartar diferencias grandes, no para detectar diferencias muy pequeñas. Las 11 corridas se hicieron en tres tandas, y entre la primera y la segunda cambiaron las condiciones de la máquina.
+- **Muestreo cada 5 s.** No captura bien los picos cortos, como el de Argon2, ni en CPU ni en memoria.
 - **Hardware.** Todo corre en un portátil con nodos simulados, no en una Raspberry Pi real. El proyecto original plantea una prueba de estabilidad de 48 h que no hicimos: nuestras corridas duran unos 7 min.
-- **Alcance del refactor.** 4 de 12 grupos de rutas están en capas. Las otras 8 (imágenes, exportaciones, autenticación, perfil, registro del apicultor, lecturas, WebSocket y salud) siguen con el estilo anterior.
+- **Pruebas de los servicios con una base falsa.** Comprueban las decisiones de cada servicio, no el SQL: que una transición de estado de una alerta esté permitida lo decide la cláusula `WHERE` de la consulta, y eso lo cubren las pruebas de integración.
 - **Una prueba sigue siendo intermitente.** `test_anomalies` fija la hora al importar el archivo y falló 1 de 10 veces, igual en la base y en el refactor. No capturamos la traza de esa falla y preferimos no adivinar la causa.
 
 ## 6. Conclusiones
 
-1. **El refactor no cambió el comportamiento.** El contrato HTTP es idéntico byte a byte, las 138 comprobaciones de punta a punta pasan y el consumo de recursos queda dentro del ruido. El backend quedó organizado por responsabilidades, con dependencias en un solo sentido.
-2. **Medir obliga a explicar.** El aumento aparente de CPU de la API resultó ser un efecto de muestreo sobre un pico que ya existía (Argon2). Al repetir, apareció además un efecto del entorno que afectaba a todos los servicios por igual. Solo la comparación intercalada y controlada permitió concluir que el consumo es el mismo (1,16 % contra 1,13 %).
+1. **El refactor no cambió el comportamiento.** El contrato HTTP es idéntico byte a byte, las 138 comprobaciones de punta a punta pasan y el consumo de recursos queda dentro del ruido, tanto con 4 rutas en capas como con 11. El backend quedó organizado por responsabilidades, con dependencias en un solo sentido que una prueba comprueba en cada corrida.
+2. **Medir obliga a explicar.** El aumento aparente de CPU de la API, y después uno de RAM, resultaron ser efectos de muestreo sobre un pico que ya existía (Argon2). Al repetir, apareció además un efecto del entorno que afectaba a todos los servicios por igual. Solo las comparaciones intercaladas y controladas permitieron concluir que el consumo es el mismo (CPU de la API: 1,16 % contra 1,13 % y, con el refactor completo, 1,14 % contra 1,14 %).
 3. **Las pruebas intermitentes suelen ser problemas de tiempo.** Las tres que encontramos dependían del reloj: la resolución de milisegundos de UUIDv7, una hora fijada al importar el archivo y una ventana de 28 s que contiene 2 o 3 lecturas de un ciclo de 10 s según la fase.
 
 **Trabajo futuro:**
-- pasar a capas las 8 rutas restantes;
 - correr varias repeticiones de cada medición y muestrear más rápido;
 - aplicar límites de cgroups parecidos a los de una Raspberry Pi 3B (1 GB de RAM, 4 núcleos) para estimar el comportamiento en el hardware real;
 - hacer la prueba de estabilidad de 48 h.

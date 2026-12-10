@@ -1,0 +1,190 @@
+ Container smarthive-demo-simulator-1 Running 
+ Container smarthive-demo-ingest-1 Running 
+ Container smarthive-demo-caddy-1 Running 
+ Container smarthive-demo-mosquitto-1 Running 
+ Container smarthive-demo-db-1 Running 
+ Container smarthive-demo-api-1 Running 
+ Container smarthive-demo-frontend-1 Running 
+ Container smarthive-demo-pki-1 Starting 
+ Container smarthive-demo-db-1 Waiting 
+ Container smarthive-demo-pki-1 Started 
+ Container smarthive-demo-pki-1 Waiting 
+ Container smarthive-demo-db-1 Healthy 
+ Container smarthive-demo-migrate-1 Starting 
+ Container smarthive-demo-pki-1 Exited 
+ Container smarthive-demo-migrate-1 Started 
+ Container smarthive-demo-migrate-1 Waiting 
+ Container smarthive-demo-migrate-1 Exited 
+ Container smarthive-demo-bootstrap-1 Starting 
+ Container smarthive-demo-bootstrap-1 Started 
+ Container smarthive-demo-bootstrap-1 Waiting 
+ Container smarthive-demo-bootstrap-1 Waiting 
+ Container smarthive-demo-bootstrap-1 Exited 
+ Container smarthive-demo-bootstrap-1 Exited 
+ Container smarthive-demo-api-1 Waiting 
+ Container smarthive-demo-api-1 Healthy 
+ Container smarthive-demo-verify-run-9dce9a9502da Creating 
+ Container smarthive-demo-verify-run-9dce9a9502da Created 
+SmartHive verification, 2026-12-10T17:07:44Z
+
+== Platform: every service up, one-shot jobs finished, the entry points answer
+  PASS  [platform] service mosquitto is running  (('running', 'Up 10 minutes'))
+  PASS  [platform] service db is running  (('running', 'Up 10 minutes'))
+  PASS  [platform] service ingest is running  (('running', 'Up 10 minutes'))
+  PASS  [platform] service worker is running  (('running', 'Up 10 minutes'))
+  PASS  [platform] service api is running  (('running', 'Up 10 minutes'))
+  PASS  [platform] service frontend is running  (('running', 'Up 10 minutes'))
+  PASS  [platform] service caddy is running  (('running', 'Up 10 minutes'))
+  PASS  [platform] service mailpit is running  (('running', 'Up 10 minutes'))
+  PASS  [platform] service simulator is running  (('running', 'Up 10 minutes'))
+  PASS  [platform] one-shot job pki finished with exit 0  (('exited', 'Exited (0) 2 seconds ago'))
+  PASS  [platform] one-shot job migrate finished with exit 0  (('exited', 'Exited (0) 1 second ago'))
+  PASS  [platform] one-shot job bootstrap finished with exit 0  (('exited', 'Exited (0) Less than a second ago'))
+  PASS  [platform] GET /healthz (liveness)
+  PASS  [platform] GET /readyz (database reachable)
+  PASS  [platform] dashboard served through the reverse proxy
+  PASS  [platform] OpenAPI describes the API  (44 operations)
+  PASS  [platform] Mailpit (mail catcher) answers
+
+== Security: authentication, authorization, scoping, broker mutual TLS
+  PASS  [security] no token -> 401
+  PASS  [security] garbage token -> 401
+  PASS  [security] valid login returns an access token
+  PASS  [security] tampered token -> 401
+  PASS  [security] wrong password -> 401 problem+json  ({"type":"about:blank","title":"Invalid email or password","status":401})
+  PASS  [security] refresh cookie is HttpOnly and SameSite=Strict  (refresh_token=YD_9IovsbiOWE5aSbXH5b_Sleh2q2gvHQq6O_rcFyDM; HttpOnly; M)
+  PASS  [security] refresh rotates the token (new cookie, new access token)  (200)
+  PASS  [security] reusing an old refresh token is refused (theft detection)  (401)
+  PASS  [security] ...and it closes every session of that user  (401)
+  PASS  [security] a beekeeper without hives sees none
+  PASS  [security] ...and no alerts
+  PASS  [security] ...and cannot open another user's hive (404, not 403: no existence leak)
+  PASS  [security] ...cannot list nodes (admin only)
+  PASS  [security] ...cannot change alert rules
+  PASS  [security] ...cannot read another user's images or exports
+  PASS  [security] upload without a device token is refused
+  PASS  [security] broker refuses a client without a certificate
+  PASS  [security] the backend certificate may read node telemetry (live messages observed)  (1 messages in 4s)
+  PASS  [security] a node cannot publish on another node's topic (ACL)
+  PASS  [security] a node cannot read other nodes' telemetry (ACL): subscribed for 25 s, heard nothing  (spy heard 0, the backend heard 11)
+
+== Capture: every node delivers fresh, plausible, regular data
+  PASS  [capture] the stack has been delivering for three minutes (warm-up)  (0s)
+  PASS  [capture] hive 3 temp_in: plausible, fresh, clock synced  (35.3 (10s old))
+  PASS  [capture] hive 3 rh_in: plausible, fresh, clock synced  (45.0 (10s old))
+  PASS  [capture] hive 3 weight: plausible, fresh, clock synced  (44.24 (20s old))
+  PASS  [capture] hive 3: one sample every ~10 s  (18 in 3 min)
+  PASS  [capture] hive 1 temp_in: plausible, fresh, clock synced  (35.3 (3s old))
+  PASS  [capture] hive 1 rh_in: plausible, fresh, clock synced  (59.0 (3s old))
+  PASS  [capture] hive 1 weight: plausible, fresh, clock synced  (41.02 (23s old))
+  PASS  [capture] hive 1: one sample every ~10 s  (18 in 3 min)
+  PASS  [capture] hive 4 temp_in: plausible, fresh, clock synced  (35.1 (8s old))
+  PASS  [capture] hive 4 rh_in: plausible, fresh, clock synced  (57.9 (8s old))
+  PASS  [capture] hive 4 weight: plausible, fresh, clock synced  (36.79 (18s old))
+  PASS  [capture] hive 4: one sample every ~10 s  (18 in 3 min)
+  PASS  [capture] hive 2 temp_in: plausible, fresh, clock synced  (34.6 (1s old))
+  PASS  [capture] hive 2 rh_in: plausible, fresh, clock synced  (56.3 (1s old))
+  PASS  [capture] hive 2 weight: plausible, fresh, clock synced  (38.51 (21s old))
+  PASS  [capture] hive 2: one sample every ~10 s  (18 in 3 min)
+  PASS  [capture] hive 5 temp_in: plausible, fresh, clock synced  (34.9 (7s old))
+  PASS  [capture] hive 5 rh_in: plausible, fresh, clock synced  (56.9 (7s old))
+  PASS  [capture] hive 5 weight: plausible, fresh, clock synced  (39.96 (17s old))
+  PASS  [capture] hive 5: one sample every ~10 s  (18 in 3 min)
+  PASS  [capture] a week of history is stored and queryable (hourly buckets)  (169 buckets)
+  PASS  [capture] all five nodes registered, simulated, attached to a hive  (5)
+  PASS  [pipeline] the WebSocket accepts the token and the subscription
+
+== Pipeline: four failures at once, observed at every hop (about 4 minutes)
+  PASS  [pipeline] hornet: the node kept a frame with a wasp/hornet box (confidence >= 0.60) and uploaded it  (12s)
+  PASS  [pipeline] hornet: the threat event reached the database through MQTT (export shows the episode)  (10s)
+  PASS  [pipeline] hornet: the alert engine opened a CRITICAL alert  (2s)
+  PASS  [pipeline] hornet: the alert was pushed over the WebSocket (no refresh needed)  (0s after the alert)
+  PASS  [pipeline] hornet: the alert is in the in-app inbox, unread
+  PASS  [pipeline] hornet: the email arrived at the beekeeper  (0s)
+  PASS  [pipeline] hornet: the email carries the entrance picture inline  (1 inline, to demo@smarthive.dev)
+  PASS  [pipeline] hornet: the hive status counts the open alert  (1)
+  PASS  [pipeline] varroa: frames with a mite box kept by the node's filter  (0s)
+  PASS  [pipeline] varroa: node summaries pushed the Varroa index over the threshold, warning opened  (100s)
+  PASS  [pipeline] overheating: sustained out-of-range temperature opened a warning  (20s)
+  PASS  [pipeline] overheating: the readings behind it are above 37 C in the API  (max 40.7)
+  PASS  [pipeline] power cut: the node said goodbye and a node-offline alert opened  (0s)
+  PASS  [pipeline] power cut: the hive card shows the node as offline  (offline)
+  PASS  [pipeline] hive 2: only the expected alerts, no false alarms  (got ['hornet_detected'], may have ['hornet_detected'])
+  PASS  [pipeline] hive 1: only the expected alerts, no false alarms  (got ['varroa_high'], may have ['varroa_high'])
+  PASS  [pipeline] hive 5: only the expected alerts, no false alarms  (got ['temp_out_of_range'], may have ['temp_out_of_range'])
+  PASS  [pipeline] hive 4: only the expected alerts, no false alarms  (got ['node_offline'], may have ['node_offline'])
+  PASS  [pipeline] hive 3: only the expected alerts, no false alarms  (got [], may have [])
+  PASS  [pipeline] anomaly: the unusual humidity of hive 3 is flagged  (1 window(s))
+  PASS  [pipeline] anomaly: it never notifies anybody
+  PASS  [pipeline] honey flow: the scale reading rose in step with the simulated flow  (+0.33 kg in 0s)
+
+== Dashboard: a real browser signs in, reads the live state, signs out
+  PASS  [ui] a wrong password does not sign in
+  PASS  [ui] the dashboard lists the five hives  (5)
+  PASS  [ui] hive 2 shows Critical and hive 4 shows Offline
+  PASS  [ui] the header bell shows the unread alerts  (🐝 Smart Hive Demo Beekeeper 4 4)
+  PASS  [ui] values update on their own, no reload (WebSocket)
+  PASS  [ui] hive 2 page: temperature, humidity and weight charts drawn  (3)
+  PASS  [ui] hive 2 page: the alert picture is shown with the detector's label
+  PASS  [ui] hive 3 page: the anomaly banner and the shaded band
+  PASS  [ui] the alert list shows what the scenarios raised  (5 alerts)
+  PASS  [ui] an alert opens with its details and actions
+  PASS  [ui] the setup page works for an administrator
+  PASS  [ui] signing out returns to the sign-in page
+  PASS  [ui] no JavaScript errors in the browser during the whole session
+
+== Operations: alert handling, inbox, preferences, exports, images, admin
+  PASS  [lifecycle] acknowledge an alert
+  PASS  [lifecycle] resolve it with a note
+  PASS  [lifecycle] the alert's log shows who did what, in order  (['opened', 'acknowledged', 'resolved'])
+  PASS  [lifecycle] a resolved alert does not come back while the same episode goes on (cooldown)
+  PASS  [lifecycle] inbox pages by cursor  (unread 4)
+  PASS  [lifecycle] ...and the next page is a different notification
+  PASS  [lifecycle] marking one as read lowers the unread count by one
+  PASS  [lifecycle] mark all as read  (204, 4 notifications)
+  PASS  [lifecycle] notification preferences can be changed (ntfy topic)
+  PASS  [lifecycle] log an inspection  ({"type":"inspection","started_at":"2026-12-10T17:12:33Z","ended_at":"2026-12-10T)
+  PASS  [lifecycle] the inspection is in the beekeeper's log
+  PASS  [lifecycle] predictions endpoint answers
+  PASS  [lifecycle] weather overlay data is available for charts  (95)
+  PASS  [lifecycle] the predefined alert rules are listed  (8)
+  PASS  [lifecycle] an administrator can tune a threshold
+  PASS  [lifecycle] readings export (CSV) carries data and provenance  (102 lines)
+  PASS  [lifecycle] simulated data is left out of an export unless asked for
+  PASS  [lifecycle] detections export (JSON Lines) parses  (4)
+  PASS  [lifecycle] stored image is byte-identical to what the node sent (sha256)  (83567 bytes)
+  PASS  [lifecycle] thumbnail ?w=160 is a smaller JPEG
+  PASS  [lifecycle] thumbnail ?w=320 is a smaller JPEG
+  PASS  [lifecycle] thumbnail ?w=640 is a smaller JPEG
+  PASS  [lifecycle] image metadata keeps the detector's boxes
+  PASS  [lifecycle] gallery pages
+  PASS  [lifecycle] admin: create a hive and register a node  (sim-verify-726505: {"id":"sim-verify-726505","simulated":true,"status":"unknown","last_seen_at":null,"registe)
+  PASS  [lifecycle] admin: attach the node to the hive  ({"id":"sim-verify-726505","simulated":true,"status":"unknown","last_seen_at":nul)
+  PASS  [lifecycle] admin: attaching twice is refused (no overlap)
+  PASS  [lifecycle] admin: issue a device token for image upload
+  PASS  [lifecycle] alert list pages by cursor without repeats
+
+== Recovery: the node comes back and its alert closes itself
+  PASS  [recovery] power restored: the node reconnects and the hive is online again  (2s)
+  PASS  [recovery] the node-offline alert resolved itself  (0s)
+
+== Resilience: broker down, ingestor down, API restart, backup and restore
+  PASS  [resilience] while the broker is down nothing new reaches the database  (0 readings in the gap)
+  PASS  [resilience] after it returns the nodes send what they kept: the gap fills in (store and forward)  (5 readings for the 55 s gap, 22s after restart)
+  PASS  [resilience] no reading was stored twice (idempotent by message id)
+  PASS  [resilience] the dashboard is told about the late readings over the WebSocket  (18 messages)
+  PASS  [resilience] ingestor restarted: the broker kept its queue, nothing was lost  (3 readings from 30 s while it was down)
+  PASS  [resilience] API restarted and became ready again  (2s)
+  PASS  [resilience] an access token issued before the restart still works (stateless auth)
+  PASS  [resilience] a database backup can be taken on demand  (/backups/smarthive-20261210-171433.dump)
+  PASS  [resilience] the backup restores into a scratch database and its row counts match  (3, restored 3
+alerts: expected at least 10, restored 10
+images: expected at least 163, restored 163
+restore check passed)
+
+== Abuse resistance
+  PASS  [limits] repeated failed logins are rate limited (429)  (first 429 after 6)
+  PASS  [limits] oversized uploads are cut off at the proxy (6 MB)  (413)
+
+138/138 checks passed. Report: /report/report.html
+latencies (s): {"hornet frame visible in the API": 12.0, "hornet alert opened": 2.0, "hornet email delivered": 24.2, "varroa alert opened": 100.3, "node back online": 2.0, "gap healed after broker return": 22.1}

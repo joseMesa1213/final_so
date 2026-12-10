@@ -17,21 +17,32 @@ Este repositorio es una **copia de trabajo** de [SmartHive](https://github.com/e
 | `3ea399c` | Apiarios y colmenas: capas `schemas/` → `services/` → `repositories/`, con rutas solo HTTP |
 | `e087d18` | Alertas y nodos en capas; errores de servicio sin HTTP; el motor de alertas deja de depender de la capa API |
 | `7dce6db` | Arreglo de la condición de carrera de `test_node_images` (UUIDv7 en el mismo milisegundo) |
+| `a533845` | Fase 0: nada fuera de la API depende de la capa HTTP (`db/transaction.py`, `security.py` a la raíz, acceso y usuarios como servicios) |
+| `fa1b22d` | Fase 1: lecturas, registro del apicultor y perfil en capas |
+| `e9310cb` | Fase 2: imágenes en capas; errores `Forbidden`, `TooLarge` y `UnsupportedMedia`; `media/storage.py` |
+| `527ddeb` | Fase 3: autenticación en capas (rotación del refresh token y detección de reutilización en el servicio); error `Unauthorized` |
+| `d1faae0` | Fase 4: exportaciones (protocolo `Streamer`) y WebSocket en capas |
+| `2d2b060` | Fase 5: 35 pruebas unitarias de los servicios con una base de datos falsa (`FakeDb`) |
+| `6a7bb07` | Fase 6: prueba de arquitectura que falla si una capa importa hacia arriba |
 
 ### Arquitectura del backend después del refactor
 
 ```
 smarthive/
-  api/routes/     HTTP: parámetros, cursores y códigos de respuesta
-  services/       reglas: quién ve qué, transiciones de estado, validaciones
-  repositories/   todo el SQL de cada recurso
-  schemas/        modelos Pydantic de petición y respuesta (el contrato OpenAPI)
-  db/executor.py  protocolo Executor: "algo que ejecuta SQL en la transacción abierta"
-  alerts/ ingest/ contracts/   (sin cambios de estructura)
+  api/routes/        HTTP: parámetros, cursores, cookies y códigos de respuesta (sin SQL, salvo health)
+  services/          reglas: quién ve qué, transiciones de estado, validaciones, sesiones, subida de imágenes
+  repositories/      todo el SQL de cada recurso
+  schemas/           modelos Pydantic de petición y respuesta (el contrato OpenAPI)
+  db/executor.py     protocolos Executor ("ejecuta SQL en la transacción abierta") y Streamer (filas por partes)
+  db/transaction.py  la transacción por petición; db/stream.py, la conexión propia de una descarga
+  security.py        hash de contraseñas y tokens (lo usan la API, el ingestor y la CLI)
+  alerts/ ingest/ contracts/   (sin cambios de estructura; ya no importan la capa HTTP)
   demo/ jobs/ media/           (antes, módulos sueltos)
 ```
 
-Las dependencias van en un solo sentido: `routes → services → repositories → Executor`. Los servicios no conocen HTTP: lanzan `NotFound`, `Conflict` o `Invalid`, y `api/errors.py` los traduce a la misma respuesta `problem+json` de antes.
+Las dependencias van en un solo sentido: `routes → services → repositories → Executor`. Los servicios no conocen HTTP: lanzan `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `TooLarge`, `UnsupportedMedia` o `Invalid`, y `api/errors.py` los traduce a la misma respuesta `problem+json` de antes (401, 403, 404, 409, 413, 415 o 422). Una prueba unitaria (`tests/unit/test_architecture.py`) lee los imports con `ast` y falla si alguna capa importa hacia arriba.
+
+11 de los 12 grupos de rutas están en capas. `health` se deja a propósito como está: es una sola consulta de diagnóstico (`SELECT 1`) sin reglas que separar.
 
 ## Conceptos de Sistemas Operativos presentes en el proyecto
 

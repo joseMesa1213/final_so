@@ -1,0 +1,844 @@
+{
+ "started": "2026-12-10T16:32:30Z",
+ "passed": 138,
+ "total": 138,
+ "latency_s": {
+  "hornet frame visible in the API": 2.0,
+  "hornet alert opened": 0.0,
+  "hornet email delivered": 34.3,
+  "varroa alert opened": 92.3,
+  "node back online": 2.0,
+  "gap healed after broker return": 22.1
+ },
+ "skipped": [],
+ "results": [
+  {
+   "area": "platform",
+   "name": "service mosquitto is running",
+   "ok": true,
+   "detail": "('running', 'Up 10 minutes')"
+  },
+  {
+   "area": "platform",
+   "name": "service db is running",
+   "ok": true,
+   "detail": "('running', 'Up 10 minutes')"
+  },
+  {
+   "area": "platform",
+   "name": "service ingest is running",
+   "ok": true,
+   "detail": "('running', 'Up 10 minutes')"
+  },
+  {
+   "area": "platform",
+   "name": "service worker is running",
+   "ok": true,
+   "detail": "('running', 'Up 10 minutes')"
+  },
+  {
+   "area": "platform",
+   "name": "service api is running",
+   "ok": true,
+   "detail": "('running', 'Up 10 minutes')"
+  },
+  {
+   "area": "platform",
+   "name": "service frontend is running",
+   "ok": true,
+   "detail": "('running', 'Up 10 minutes')"
+  },
+  {
+   "area": "platform",
+   "name": "service caddy is running",
+   "ok": true,
+   "detail": "('running', 'Up 10 minutes')"
+  },
+  {
+   "area": "platform",
+   "name": "service mailpit is running",
+   "ok": true,
+   "detail": "('running', 'Up 10 minutes')"
+  },
+  {
+   "area": "platform",
+   "name": "service simulator is running",
+   "ok": true,
+   "detail": "('running', 'Up 10 minutes')"
+  },
+  {
+   "area": "platform",
+   "name": "one-shot job pki finished with exit 0",
+   "ok": true,
+   "detail": "('exited', 'Exited (0) 2 seconds ago')"
+  },
+  {
+   "area": "platform",
+   "name": "one-shot job migrate finished with exit 0",
+   "ok": true,
+   "detail": "('exited', 'Exited (0) 1 second ago')"
+  },
+  {
+   "area": "platform",
+   "name": "one-shot job bootstrap finished with exit 0",
+   "ok": true,
+   "detail": "('exited', 'Exited (0) Less than a second ago')"
+  },
+  {
+   "area": "platform",
+   "name": "GET /healthz (liveness)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "platform",
+   "name": "GET /readyz (database reachable)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "platform",
+   "name": "dashboard served through the reverse proxy",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "platform",
+   "name": "OpenAPI describes the API",
+   "ok": true,
+   "detail": "44 operations"
+  },
+  {
+   "area": "platform",
+   "name": "Mailpit (mail catcher) answers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "security",
+   "name": "no token -> 401",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "security",
+   "name": "garbage token -> 401",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "security",
+   "name": "valid login returns an access token",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "security",
+   "name": "tampered token -> 401",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "security",
+   "name": "wrong password -> 401 problem+json",
+   "ok": true,
+   "detail": "{\"type\":\"about:blank\",\"title\":\"Invalid email or password\",\"status\":401}"
+  },
+  {
+   "area": "security",
+   "name": "refresh cookie is HttpOnly and SameSite=Strict",
+   "ok": true,
+   "detail": "refresh_token=sOnIRDzijdQjtGjaPYo8p9-NGU0tLAsDITX8PHh1UQ8; HttpOnly; M"
+  },
+  {
+   "area": "security",
+   "name": "refresh rotates the token (new cookie, new access token)",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "area": "security",
+   "name": "reusing an old refresh token is refused (theft detection)",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "area": "security",
+   "name": "...and it closes every session of that user",
+   "ok": true,
+   "detail": "401"
+  },
+  {
+   "area": "security",
+   "name": "a beekeeper without hives sees none",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "security",
+   "name": "...and no alerts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "security",
+   "name": "...and cannot open another user's hive (404, not 403: no existence leak)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "security",
+   "name": "...cannot list nodes (admin only)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "security",
+   "name": "...cannot change alert rules",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "security",
+   "name": "...cannot read another user's images or exports",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "security",
+   "name": "upload without a device token is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "security",
+   "name": "broker refuses a client without a certificate",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "security",
+   "name": "the backend certificate may read node telemetry (live messages observed)",
+   "ok": true,
+   "detail": "1 messages in 4s"
+  },
+  {
+   "area": "security",
+   "name": "a node cannot publish on another node's topic (ACL)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "security",
+   "name": "a node cannot read other nodes' telemetry (ACL): subscribed for 25 s, heard nothing",
+   "ok": true,
+   "detail": "spy heard 0, the backend heard 11"
+  },
+  {
+   "area": "capture",
+   "name": "the stack has been delivering for three minutes (warm-up)",
+   "ok": true,
+   "detail": "0s"
+  },
+  {
+   "area": "capture",
+   "name": "hive 2 temp_in: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "35.0 (0s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 2 rh_in: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "55.9 (0s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 2 weight: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "38.5 (20s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 2: one sample every ~10 s",
+   "ok": true,
+   "detail": "19 in 3 min"
+  },
+  {
+   "area": "capture",
+   "name": "hive 5 temp_in: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "35.4 (6s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 5 rh_in: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "58.3 (6s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 5 weight: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "39.93 (16s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 5: one sample every ~10 s",
+   "ok": true,
+   "detail": "18 in 3 min"
+  },
+  {
+   "area": "capture",
+   "name": "hive 4 temp_in: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "34.7 (7s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 4 rh_in: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "56.7 (7s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 4 weight: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "36.81 (17s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 4: one sample every ~10 s",
+   "ok": true,
+   "detail": "18 in 3 min"
+  },
+  {
+   "area": "capture",
+   "name": "hive 1 temp_in: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "34.9 (2s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 1 rh_in: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "58.4 (2s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 1 weight: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "40.97 (22s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 1: one sample every ~10 s",
+   "ok": true,
+   "detail": "18 in 3 min"
+  },
+  {
+   "area": "capture",
+   "name": "hive 3 temp_in: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "35.3 (9s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 3 rh_in: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "42.8 (9s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 3 weight: plausible, fresh, clock synced",
+   "ok": true,
+   "detail": "44.25 (19s old)"
+  },
+  {
+   "area": "capture",
+   "name": "hive 3: one sample every ~10 s",
+   "ok": true,
+   "detail": "18 in 3 min"
+  },
+  {
+   "area": "capture",
+   "name": "a week of history is stored and queryable (hourly buckets)",
+   "ok": true,
+   "detail": "169 buckets"
+  },
+  {
+   "area": "capture",
+   "name": "all five nodes registered, simulated, attached to a hive",
+   "ok": true,
+   "detail": "5"
+  },
+  {
+   "area": "pipeline",
+   "name": "the WebSocket accepts the token and the subscription",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "pipeline",
+   "name": "hornet: the node kept a frame with a wasp/hornet box (confidence >= 0.60) and uploaded it",
+   "ok": true,
+   "detail": "2s"
+  },
+  {
+   "area": "pipeline",
+   "name": "hornet: the threat event reached the database through MQTT (export shows the episode)",
+   "ok": true,
+   "detail": "32s"
+  },
+  {
+   "area": "pipeline",
+   "name": "hornet: the alert engine opened a CRITICAL alert",
+   "ok": true,
+   "detail": "0s"
+  },
+  {
+   "area": "pipeline",
+   "name": "hornet: the alert was pushed over the WebSocket (no refresh needed)",
+   "ok": true,
+   "detail": "0s after the alert"
+  },
+  {
+   "area": "pipeline",
+   "name": "hornet: the alert is in the in-app inbox, unread",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "pipeline",
+   "name": "hornet: the email arrived at the beekeeper",
+   "ok": true,
+   "detail": "0s"
+  },
+  {
+   "area": "pipeline",
+   "name": "hornet: the email carries the entrance picture inline",
+   "ok": true,
+   "detail": "1 inline, to demo@smarthive.dev"
+  },
+  {
+   "area": "pipeline",
+   "name": "hornet: the hive status counts the open alert",
+   "ok": true,
+   "detail": "1"
+  },
+  {
+   "area": "pipeline",
+   "name": "varroa: frames with a mite box kept by the node's filter",
+   "ok": true,
+   "detail": "0s"
+  },
+  {
+   "area": "pipeline",
+   "name": "varroa: node summaries pushed the Varroa index over the threshold, warning opened",
+   "ok": true,
+   "detail": "92s"
+  },
+  {
+   "area": "pipeline",
+   "name": "overheating: sustained out-of-range temperature opened a warning",
+   "ok": true,
+   "detail": "18s"
+  },
+  {
+   "area": "pipeline",
+   "name": "overheating: the readings behind it are above 37 C in the API",
+   "ok": true,
+   "detail": "max 41.1"
+  },
+  {
+   "area": "pipeline",
+   "name": "power cut: the node said goodbye and a node-offline alert opened",
+   "ok": true,
+   "detail": "0s"
+  },
+  {
+   "area": "pipeline",
+   "name": "power cut: the hive card shows the node as offline",
+   "ok": true,
+   "detail": "offline"
+  },
+  {
+   "area": "pipeline",
+   "name": "hive 2: only the expected alerts, no false alarms",
+   "ok": true,
+   "detail": "got ['hornet_detected'], may have ['hornet_detected']"
+  },
+  {
+   "area": "pipeline",
+   "name": "hive 1: only the expected alerts, no false alarms",
+   "ok": true,
+   "detail": "got ['varroa_high'], may have ['varroa_high']"
+  },
+  {
+   "area": "pipeline",
+   "name": "hive 5: only the expected alerts, no false alarms",
+   "ok": true,
+   "detail": "got ['temp_out_of_range'], may have ['temp_out_of_range']"
+  },
+  {
+   "area": "pipeline",
+   "name": "hive 4: only the expected alerts, no false alarms",
+   "ok": true,
+   "detail": "got ['node_offline'], may have ['node_offline']"
+  },
+  {
+   "area": "pipeline",
+   "name": "hive 3: only the expected alerts, no false alarms",
+   "ok": true,
+   "detail": "got [], may have []"
+  },
+  {
+   "area": "pipeline",
+   "name": "anomaly: the unusual humidity of hive 3 is flagged",
+   "ok": true,
+   "detail": "1 window(s)"
+  },
+  {
+   "area": "pipeline",
+   "name": "anomaly: it never notifies anybody",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "pipeline",
+   "name": "honey flow: the scale reading rose in step with the simulated flow",
+   "ok": true,
+   "detail": "+0.33 kg in 0s"
+  },
+  {
+   "area": "ui",
+   "name": "a wrong password does not sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "ui",
+   "name": "the dashboard lists the five hives",
+   "ok": true,
+   "detail": "5"
+  },
+  {
+   "area": "ui",
+   "name": "hive 2 shows Critical and hive 4 shows Offline",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "ui",
+   "name": "the header bell shows the unread alerts",
+   "ok": true,
+   "detail": "\ud83d\udc1d Smart Hive Demo Beekeeper 4 4"
+  },
+  {
+   "area": "ui",
+   "name": "values update on their own, no reload (WebSocket)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "ui",
+   "name": "hive 2 page: temperature, humidity and weight charts drawn",
+   "ok": true,
+   "detail": "3"
+  },
+  {
+   "area": "ui",
+   "name": "hive 2 page: the alert picture is shown with the detector's label",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "ui",
+   "name": "hive 3 page: the anomaly banner and the shaded band",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "ui",
+   "name": "the alert list shows what the scenarios raised",
+   "ok": true,
+   "detail": "5 alerts"
+  },
+  {
+   "area": "ui",
+   "name": "an alert opens with its details and actions",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "ui",
+   "name": "the setup page works for an administrator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "ui",
+   "name": "signing out returns to the sign-in page",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "ui",
+   "name": "no JavaScript errors in the browser during the whole session",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "area": "lifecycle",
+   "name": "acknowledge an alert",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "resolve it with a note",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "the alert's log shows who did what, in order",
+   "ok": true,
+   "detail": "['opened', 'acknowledged', 'resolved']"
+  },
+  {
+   "area": "lifecycle",
+   "name": "a resolved alert does not come back while the same episode goes on (cooldown)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "inbox pages by cursor",
+   "ok": true,
+   "detail": "unread 4"
+  },
+  {
+   "area": "lifecycle",
+   "name": "...and the next page is a different notification",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "marking one as read lowers the unread count by one",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "mark all as read",
+   "ok": true,
+   "detail": "204, 4 notifications"
+  },
+  {
+   "area": "lifecycle",
+   "name": "notification preferences can be changed (ntfy topic)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "log an inspection",
+   "ok": true,
+   "detail": "{\"type\":\"inspection\",\"started_at\":\"2026-12-10T16:37:18Z\",\"ended_at\":\"2026-12-10T"
+  },
+  {
+   "area": "lifecycle",
+   "name": "the inspection is in the beekeeper's log",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "predictions endpoint answers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "weather overlay data is available for charts",
+   "ok": true,
+   "detail": "96"
+  },
+  {
+   "area": "lifecycle",
+   "name": "the predefined alert rules are listed",
+   "ok": true,
+   "detail": "8"
+  },
+  {
+   "area": "lifecycle",
+   "name": "an administrator can tune a threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "readings export (CSV) carries data and provenance",
+   "ok": true,
+   "detail": "102 lines"
+  },
+  {
+   "area": "lifecycle",
+   "name": "simulated data is left out of an export unless asked for",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "detections export (JSON Lines) parses",
+   "ok": true,
+   "detail": "4"
+  },
+  {
+   "area": "lifecycle",
+   "name": "stored image is byte-identical to what the node sent (sha256)",
+   "ok": true,
+   "detail": "77908 bytes"
+  },
+  {
+   "area": "lifecycle",
+   "name": "thumbnail ?w=160 is a smaller JPEG",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "thumbnail ?w=320 is a smaller JPEG",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "thumbnail ?w=640 is a smaller JPEG",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "image metadata keeps the detector's boxes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "gallery pages",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "admin: create a hive and register a node",
+   "ok": true,
+   "detail": "sim-verify-308014: {\"id\":\"sim-verify-308014\",\"simulated\":true,\"status\":\"unknown\",\"last_seen_at\":null,\"registe"
+  },
+  {
+   "area": "lifecycle",
+   "name": "admin: attach the node to the hive",
+   "ok": true,
+   "detail": "{\"id\":\"sim-verify-308014\",\"simulated\":true,\"status\":\"unknown\",\"last_seen_at\":nul"
+  },
+  {
+   "area": "lifecycle",
+   "name": "admin: attaching twice is refused (no overlap)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "admin: issue a device token for image upload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "lifecycle",
+   "name": "alert list pages by cursor without repeats",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "recovery",
+   "name": "power restored: the node reconnects and the hive is online again",
+   "ok": true,
+   "detail": "2s"
+  },
+  {
+   "area": "recovery",
+   "name": "the node-offline alert resolved itself",
+   "ok": true,
+   "detail": "0s"
+  },
+  {
+   "area": "resilience",
+   "name": "while the broker is down nothing new reaches the database",
+   "ok": true,
+   "detail": "0 readings in the gap"
+  },
+  {
+   "area": "resilience",
+   "name": "after it returns the nodes send what they kept: the gap fills in (store and forward)",
+   "ok": true,
+   "detail": "5 readings for the 55 s gap, 22s after restart"
+  },
+  {
+   "area": "resilience",
+   "name": "no reading was stored twice (idempotent by message id)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "resilience",
+   "name": "the dashboard is told about the late readings over the WebSocket",
+   "ok": true,
+   "detail": "18 messages"
+  },
+  {
+   "area": "resilience",
+   "name": "ingestor restarted: the broker kept its queue, nothing was lost",
+   "ok": true,
+   "detail": "3 readings from 30 s while it was down"
+  },
+  {
+   "area": "resilience",
+   "name": "API restarted and became ready again",
+   "ok": true,
+   "detail": "2s"
+  },
+  {
+   "area": "resilience",
+   "name": "an access token issued before the restart still works (stateless auth)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "area": "resilience",
+   "name": "a database backup can be taken on demand",
+   "ok": true,
+   "detail": "/backups/smarthive-20261210-163918.dump"
+  },
+  {
+   "area": "resilience",
+   "name": "the backup restores into a scratch database and its row counts match",
+   "ok": true,
+   "detail": "3, restored 3\nalerts: expected at least 10, restored 10\nimages: expected at least 164, restored 164\nrestore check passed"
+  },
+  {
+   "area": "limits",
+   "name": "repeated failed logins are rate limited (429)",
+   "ok": true,
+   "detail": "first 429 after 6"
+  },
+  {
+   "area": "limits",
+   "name": "oversized uploads are cut off at the proxy (6 MB)",
+   "ok": true,
+   "detail": "413"
+  }
+ ]
+}

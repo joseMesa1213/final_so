@@ -1,10 +1,10 @@
 # Resultados
 
-Comparamos el sistema **antes** del refactor del backend (`base`, etiqueta git `base-original`) y **después** (`refactor`, commit `e087d18`), con el mismo procedimiento y en la misma máquina.
+Comparamos el sistema **antes** del refactor del backend (`base`, etiqueta git `base-original`) y **después**, con el mismo procedimiento y en la misma máquina. El refactor se hizo en dos etapas: primero 4 de los 12 grupos de rutas (`refactor`, commit `e087d18`) y después el resto (`completo`, commit `6a7bb07`).
 
 **Pregunta:** ¿el refactor cambió el comportamiento, la calidad o el consumo de recursos del sistema?
 
-**Respuesta corta:** no. El contrato HTTP es idéntico byte a byte, el sistema completo pasa las mismas 138 comprobaciones y, en la comparación controlada de corridas repetidas, el consumo de CPU y memoria es igual (CPU de la API 1,16 % contra 1,13 %; RAM 693,5 contra 692,1 MiB).
+**Respuesta corta:** no. El contrato HTTP es idéntico byte a byte, el sistema completo pasa las mismas 138 comprobaciones y, en las dos comparaciones controladas de corridas repetidas, el consumo de CPU y memoria es igual. Con el refactor completo: CPU de la API 1,14 % contra 1,14 %; RAM 711,4 contra 703,1 MiB (sección [Tercera tanda](#tercera-tanda-refactor-completo)).
 
 ## Metodología
 
@@ -126,6 +126,53 @@ El código del simulador es idéntico en las dos versiones, así que lo que camb
 
 Lo reportamos como **diferencia observada, no concluyente**: habría que hacer más repeticiones para confirmarla o descartarla.
 
+## Tercera tanda: refactor completo
+
+El 2026-12-10, con el refactor terminado (11 de 12 grupos de rutas en capas, commit `6a7bb07`), se repitió la comparación controlada con el mismo protocolo: 4 corridas intercaladas, cada una desde un stack limpio con 300 s de espera, en este orden: `base-4` (original), `completo`, `base-5` (original), `completo-2`.
+
+Comparación: `python3 trabajo-so/scripts/agrupar.py original=base-4,base-5 completo=completo,completo-2`.
+
+### Calidad
+
+| | base | completo |
+|---|---|---|
+| OpenAPI | referencia | **idéntico byte a byte** (`completo/openapi.json`) |
+| ruff y formato | sin errores | sin errores |
+| mypy --strict | 101 archivos | 153 archivos |
+| Pruebas unitarias | 113 | **155** (35 de servicios y 7 de arquitectura nuevas) |
+| Pruebas de integración | — | 123 pasan, 1 omitida |
+| Líneas en `api/routes/` | 1756 | **743** |
+| Llamadas a `text()` (SQL) en `api/routes/` | 51 | **1** (`health`) |
+
+### Por corrida
+
+| | base-4 | completo | base-5 | completo-2 |
+|---|---|---|---|---|
+| verify aprobados | 138 | 138 | 138 | 138 |
+| CPU media api (%) | 1.1 | 2.8 | 1.6 | 1.6 |
+| CPU media api sin últimos 20 s (%) | 1.1 | 1.2 | 1.1 | 1.1 |
+| CPU media total de los servicios (%) | 15.9 | 17.4 | 16.1 | 16.4 |
+| Suma de picos de RAM (MiB) | 711.3 | 706.0 | 711.6 | 738.3 |
+| Suma de picos de RAM sin últimos 20 s (MiB) | 711.3 | 706.0 | 711.6 | 700.2 |
+| Imagen del avispón visible (s) | 2.0 | 2.0 | 12.0 | 12.0 |
+| Correo del avispón (s) | 14.2 | 34.3 | 28.2 | 24.2 |
+| Alerta de Varroa (s) | 112.4 | 92.3 | 96.3 | 100.3 |
+
+### Comparación controlada (3.ª tanda)
+
+| Métrica | Original (`base-4`, `base-5`) | Completo (`completo`, `completo-2`) |
+|---|---|---|
+| CPU media api sin últimos 20 s (%) | **1,14 ± 0,01** | **1,14 ± 0,02** |
+| CPU media total de los servicios (%) | 16,0 ± 0,2 | 16,9 ± 0,7 |
+| Suma de picos de RAM sin últimos 20 s (MiB) | 711,4 ± 0,2 | 703,1 ± 4,1 |
+| verify aprobados | 138 y 138 | 138 y 138 |
+
+**El refactor completo no cambia el consumo de recursos.** La CPU de la API fuera de la fase final es la misma hasta el segundo decimal.
+
+**El pico de RAM de `completo-2` (738 MiB).** Sale de **una sola muestra**, la última, en la fase final de `verify` (los seis inicios de sesión fallidos). Solo cambia la API: 109 MiB en esa muestra, contra 72 MiB en las anteriores. Cada hash **Argon2id** reserva 64 MiB (`memory_cost = 65536 KiB`, parámetros de la librería, que el refactor no tocó). Si la foto de `podman stats` cae a mitad de un hash, la API aparece con esa memoria de más. Es el mismo efecto de muestreo que el pico de CPU: en esa misma muestra la API marca 44,6 % de CPU. Sin los últimos 20 s, la suma es 700,2 MiB, la más baja de las cuatro.
+
+**La latencia de la imagen del avispón se resuelve.** En la 2.ª tanda había sido de 2 y 4 s en el original y de 8 y 8 s en el nuevo, y la reportamos como diferencia no concluyente. En esta tanda, con la ruta de imágenes ya en capas, fue **2 y 12 s en las dos versiones**: idéntica. Confirma que esa latencia depende de cuándo el simulador genera el avispón y del sondeo cada 2 s de `verify`, no del código de la API.
+
 ## Condición de carrera
 
 Un arreglo fuera del refactor (commit `7dce6db`):
@@ -155,12 +202,12 @@ La explicación está en [Hallazgos](#hallazgos).
    A eso se sumó que el ingestor reconectó al broker 18 s tarde, porque su espera exponencial ya iba en el máximo (30 s), y `verify` lo detuvo 2 s después.
 
    **Arreglo (después de las 7 corridas, para no cambiar el instrumento a mitad de la comparación):** la ventana pasa a 30 s (`t1+3 s` a `t1+33 s`) y se siguen exigiendo 3 lecturas. Con lecturas cada 10 s, una ventana de 30 s contiene 3 sin importar la fase, así que la comprobación no se relaja: solo deja de depender del azar. Corrida de control con el arreglo, desde cero: `verify-30s`, **138/138** («3 readings from 30 s while it was down»).
-4. **Dependencia invertida en el original.** El motor de alertas (`alerts/store.py`) importaba `Db` de la capa HTTP (`api.deps`). Tras el refactor depende solo del protocolo `Executor`.
+4. **Dependencia invertida en el original.** El motor de alertas (`alerts/store.py`, `engine.py`, `rules.py`, `delivery.py`) importaba `Db` de la capa HTTP (`api.deps`), y el ingestor y la CLI usaban las funciones de hash de `api/security.py`. Tras el refactor, nada fuera de `api/` importa la capa HTTP (salvo `cli.py`, el punto de entrada), y una prueba de arquitectura (`tests/unit/test_architecture.py`) lo comprueba en cada corrida.
 
 ## Limitaciones
 
-- **Siete corridas en dos tandas con condiciones distintas de la máquina.** La comparación controlada usa 2 corridas por versión. Alcanza para descartar diferencias grandes, no para detectar diferencias muy pequeñas.
-- El muestreo cada 5 s no captura bien los picos cortos, como el de Argon2.
+- **Once corridas en tres tandas.** Cada comparación controlada usa 2 corridas por versión. Alcanza para descartar diferencias grandes, no para detectar diferencias muy pequeñas. Que las dos comparaciones controladas den lo mismo, con 7 fases de cambios en el backend entre `refactor` y `completo`, refuerza la conclusión.
+- El muestreo cada 5 s no captura bien los picos cortos, como el de Argon2 (en CPU y en RAM).
 - Las latencias de `verify` se miden cada 2 s y dependen del azar del simulador y del ciclo del worker.
 - Todo corre en un portátil con simuladores, no en una Raspberry Pi real. Las corridas son cortas (unos 7 min), no la prueba de 48 h que plantea el proyecto (BE10).
-- El refactor en capas cubre 4 de los 12 grupos de rutas: apiarios, colmenas, nodos y alertas. El resto queda como trabajo futuro, con el patrón ya demostrado.
+- El refactor en capas cubre 11 de los 12 grupos de rutas. `health` queda como está a propósito: es un `SELECT 1` de diagnóstico con su propia conexión, sin reglas que separar.
