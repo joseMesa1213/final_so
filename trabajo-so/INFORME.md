@@ -1,7 +1,7 @@
 # Informe técnico: refactor y reproducibilidad de SmartHive
 
 **Curso:** Sistemas Operativos, trabajo final
-**Equipo:** _[Integrante 1]_, _[Integrante 2]_, _[Integrante 3]_, _[Integrante 4]_, _[Integrante 5]_
+**Equipo:** _Carlos Forero_, _Karen Michelle Jimenez_, _Jose Luis Cruz_, _Jose David Mesa_, _Sara Galván O_
 **Fecha:** diciembre de 2026
 **Repositorio:** https://github.com/joseMesa1213/final_so (nuestro trabajo empieza después de la etiqueta `base-original`)
 

@@ -11,16 +11,16 @@ Lo técnico está terminado y en el repositorio.
 | Refactor del backend (4 de 12 recursos en capas) | Hecho | `backend/src/smarthive/` |
 | Reproducible con Podman rootless y SELinux | Hecho | `demo/`, `infra/`, `trabajo-so/compose/` |
 | Mediciones contra la línea base (7 corridas) | Hecho | `trabajo-so/resultados/` |
-| Informe técnico | Hecho, **faltan los nombres** | `trabajo-so/INFORME.md` |
+| Informe técnico | Hecho | `trabajo-so/INFORME.md` |
 | Guion de la sustentación | Hecho, **falta repartir las partes** | `trabajo-so/GUION.md` |
-| Diapositivas (7) | Hechas, **faltan los nombres en la portada** | `trabajo-so/SmartHive-SO.pptx` |
+| Diapositivas (7) | Hechas | `trabajo-so/SmartHive-SO.pptx` |
 | GitHub Actions | Pasan | pestaña *Actions* del repositorio |
 
 ## Lo que falta (lo hace el equipo)
 
 ### 1. Nombres y reparto
 
-- [ ] Reemplazar `[Integrante 1]` … `[Integrante 5]` en:
+- [ ] Reemplazar `Carlos Forero`, `Karen Michelle Jimenez` `Jose Luis Cruz` `Jose David Mesa` `Sara Galván O.` en:
   - `INFORME.md`;
   - `GUION.md`;
   - la portada de `SmartHive-SO.pptx`.
