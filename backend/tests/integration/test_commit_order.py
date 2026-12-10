@@ -6,8 +6,8 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from smarthive.api.app import create_app
-from smarthive.api.deps import Db
 from smarthive.config import Settings
+from smarthive.db.transaction import Transaction
 from tests.integration.test_alerts import auth
 from tests.integration.test_api_auth import SECRET, add_user
 
@@ -20,13 +20,13 @@ async def test_the_transaction_commits_before_the_response_starts(
     owner = await add_user(engine, "commit-order@example.com")
     app = create_app(Settings(jwt_secret=SECRET), engine)
     events: list[str] = []
-    finish = Db.finish
+    finish = Transaction.finish
 
-    async def recording_finish(self: Db, commit: bool) -> None:
+    async def recording_finish(self: Transaction, commit: bool) -> None:
         await finish(self, commit)
         events.append("commit" if commit else "rollback")
 
-    monkeypatch.setattr(Db, "finish", recording_finish)
+    monkeypatch.setattr(Transaction, "finish", recording_finish)
 
     body = json.dumps({"name": "Commit order"}).encode()
     headers = [(k.lower().encode(), v.encode()) for k, v in auth(owner).items()]

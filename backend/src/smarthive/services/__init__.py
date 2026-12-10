@@ -13,7 +13,10 @@ T = TypeVar("T")
 
 
 class Caller(Protocol):
-    """The authenticated user, as far as the services need it (`smarthive.api.deps.User` satisfies it)."""
+    """The authenticated user, as far as the services need it.
+
+    `smarthive.services.users.User` satisfies it.
+    """
 
     @property
     def id(self) -> UUID: ...

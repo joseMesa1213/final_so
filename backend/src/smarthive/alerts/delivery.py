@@ -18,8 +18,9 @@ from jinja2 import Environment, PackageLoader, select_autoescape
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from smarthive.api.deps import Db
 from smarthive.config import Settings
+from smarthive.db.executor import Executor
+from smarthive.db.transaction import Transaction
 from smarthive.media.thumbnails import thumbnail
 
 log = logging.getLogger("smarthive.delivery")
@@ -112,7 +113,7 @@ async def deliver_pending(engine: AsyncEngine, settings: Settings, now: datetime
         ids = [r.id for r in (await c.execute(_DUE, {"channels": channels, "now": now})).all()]
     sent = 0
     for nid in ids:
-        db = Db(engine)
+        db = Transaction(engine)
         try:
             sent += await _deliver_one(db, settings, nid, now)
         except Exception:
@@ -123,7 +124,7 @@ async def deliver_pending(engine: AsyncEngine, settings: Settings, now: datetime
     return sent
 
 
-async def _deliver_one(db: Db, settings: Settings, nid: int, now: datetime) -> int:
+async def _deliver_one(db: Executor, settings: Settings, nid: int, now: datetime) -> int:
     row = (await db.execute(_CLAIM, {"id": nid})).first()
     if row is None:  # another worker has it, or it is no longer pending
         return 0
@@ -152,7 +153,9 @@ async def _deliver_one(db: Db, settings: Settings, nid: int, now: datetime) -> i
     return 1
 
 
-async def _finish(db: Db, nid: int, status: str, attempts: int, error: str | None, now: datetime) -> None:
+async def _finish(
+    db: Executor, nid: int, status: str, attempts: int, error: str | None, now: datetime
+) -> None:
     await db.execute(
         text(
             "UPDATE notifications SET status = :s, attempts = :a, error = :e, next_attempt_at = NULL, "

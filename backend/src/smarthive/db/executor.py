@@ -1,7 +1,7 @@
 """What the data-access layer needs from a database session: run one SQL statement in the open transaction.
 
-`smarthive.api.deps.Db` (one transaction per request) satisfies it, so the repositories do not depend on
-the HTTP layer.
+`smarthive.db.transaction.Transaction` satisfies it, so the repositories and the alert engine do not
+depend on who opened the transaction.
 """
 
 from typing import Any, Protocol

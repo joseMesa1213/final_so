@@ -14,9 +14,9 @@ from sqlalchemy import text
 
 from smarthive.alerts import anomaly
 from smarthive.alerts.store import Finding
-from smarthive.api.deps import Db
+from smarthive.db.executor import Executor
 
-Evaluate = Callable[[Db, dict[str, Any], datetime], Awaitable[list[Finding]]]
+Evaluate = Callable[[Executor, dict[str, Any], datetime], Awaitable[list[Finding]]]
 
 
 MASK_MARGIN = (
@@ -34,7 +34,7 @@ class Rule:
 
 
 def _threat(cls: str, label: str) -> Evaluate:
-    async def evaluate(conn: Db, params: dict[str, Any], now: datetime) -> list[Finding]:
+    async def evaluate(conn: Executor, params: dict[str, Any], now: datetime) -> list[Finding]:
         rows = (
             await conn.execute(
                 text(
@@ -64,7 +64,7 @@ def _threat(cls: str, label: str) -> Evaluate:
     return evaluate
 
 
-async def varroa_high(conn: Db, p: dict[str, Any], now: datetime) -> list[Finding]:
+async def varroa_high(conn: Executor, p: dict[str, Any], now: datetime) -> list[Finding]:
     rows = (
         await conn.execute(
             text(
@@ -92,7 +92,7 @@ async def varroa_high(conn: Db, p: dict[str, Any], now: datetime) -> list[Findin
     ]
 
 
-async def node_offline(conn: Db, p: dict[str, Any], now: datetime) -> list[Finding]:
+async def node_offline(conn: Executor, p: dict[str, Any], now: datetime) -> list[Finding]:
     rows = (
         await conn.execute(
             text(
@@ -117,7 +117,7 @@ async def node_offline(conn: Db, p: dict[str, Any], now: datetime) -> list[Findi
     ]
 
 
-async def node_power_low(conn: Db, p: dict[str, Any], now: datetime) -> list[Finding]:
+async def node_power_low(conn: Executor, p: dict[str, Any], now: datetime) -> list[Finding]:
     """Battery below the threshold in every reading of the window, or the Pi's under-voltage flag set in
     at least `uv_snapshots` health snapshots of it. Simulated nodes count: they are how this is demoed."""
     rows = (
@@ -154,7 +154,7 @@ async def node_power_low(conn: Db, p: dict[str, Any], now: datetime) -> list[Fin
 
 
 def _out_of_range(rule_id: str, label: str) -> Evaluate:
-    async def evaluate(conn: Db, p: dict[str, Any], now: datetime) -> list[Finding]:
+    async def evaluate(conn: Executor, p: dict[str, Any], now: datetime) -> list[Finding]:
         # every ok reading of the last `hours` is outside the range, and they span most of that time;
         # hives with a management event running (or just ended) are left alone
         rows = (
@@ -184,7 +184,7 @@ def _out_of_range(rule_id: str, label: str) -> Evaluate:
     return evaluate
 
 
-async def anomaly_detected(conn: Db, p: dict[str, Any], now: datetime) -> list[Finding]:
+async def anomaly_detected(conn: Executor, p: dict[str, Any], now: datetime) -> list[Finding]:
     """Hourly means unlike the hive's own previous days (smarthive.alerts.anomaly). Hours with a management
     event are left out, so an inspection is neither an anomaly nor part of the baseline."""
     p = {**anomaly.DEFAULTS, **p}
@@ -223,7 +223,7 @@ async def anomaly_detected(conn: Db, p: dict[str, Any], now: datetime) -> list[F
     return findings
 
 
-async def _record_window(conn: Db, hive_id: UUID, found: anomaly.Anomaly) -> UUID:
+async def _record_window(conn: Executor, hive_id: UUID, found: anomaly.Anomaly) -> UUID:
     """The window in `anomalies`, where ML models write theirs too: extended while the anomaly goes on."""
     params = {
         "h": hive_id,

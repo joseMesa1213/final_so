@@ -5,7 +5,7 @@ import jwt
 import pytest
 
 from smarthive.api.ratelimit import FailureLimiter
-from smarthive.api.security import (
+from smarthive.security import (
     InvalidToken,
     create_access_token,
     decode_access_token,

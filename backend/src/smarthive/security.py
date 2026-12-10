@@ -1,4 +1,5 @@
-"""Password hashing and tokens. No web framework in here, so it is easy to test."""
+"""Password hashing and tokens. Pure functions with no web framework: the API, the ingestor, the CLI and the
+demo bootstrap use them, and they are easy to test."""
 
 import hashlib
 import secrets

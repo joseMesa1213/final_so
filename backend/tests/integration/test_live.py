@@ -17,10 +17,10 @@ from websockets.exceptions import ConnectionClosed
 from smarthive.alerts import store
 from smarthive.alerts.store import Finding
 from smarthive.api.app import create_app
-from smarthive.api.deps import Db
-from smarthive.api.security import create_access_token
 from smarthive.config import Settings
+from smarthive.db.transaction import Transaction
 from smarthive.ingest.handler import ingest
+from smarthive.security import create_access_token
 from tests.integration.test_api_auth import SECRET, add_user
 from tests.integration.test_ingest_topics import NODE, load, raw, topic
 
@@ -147,7 +147,7 @@ async def test_alerts_and_node_status_changes_are_pushed(url: str, engine: Async
     status = await next_message(ws, "node_status")
     assert status["status"] == "offline" and status["hive_id"] == hive
 
-    db = Db(engine)
+    db = Transaction(engine)
     finding = Finding("hornet", "test-key", "Hornet at the entrance", hive_id=UUID(hive), node_id=NODE)
     await store.raise_alert(db, "critical", finding, datetime.now(UTC))
     await db.finish(commit=True)

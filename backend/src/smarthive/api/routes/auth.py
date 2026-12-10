@@ -11,15 +11,16 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
-from smarthive.api.deps import Config, Conn, Db
+from smarthive.api.deps import Config, Conn
 from smarthive.api.errors import Problem, problem_response
-from smarthive.api.security import (
+from smarthive.config import Settings
+from smarthive.db.executor import Executor
+from smarthive.security import (
     create_access_token,
     hash_refresh_token,
     new_refresh_token,
     verify_password,
 )
-from smarthive.config import Settings
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 COOKIE = "refresh_token"
@@ -54,7 +55,7 @@ def _clear_cookie(response: Response, settings: Settings) -> None:
     )
 
 
-async def _issue(conn: Db, settings: Settings, user_id: UUID, role: str) -> tuple[JSONResponse, UUID]:
+async def _issue(conn: Executor, settings: Settings, user_id: UUID, role: str) -> tuple[JSONResponse, UUID]:
     token, digest = new_refresh_token()
     token_id = uuid4()
     await conn.execute(

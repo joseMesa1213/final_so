@@ -189,7 +189,7 @@ def _create_user(settings: Settings, email: str, name: str, role: str, password_
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import create_async_engine
 
-    from smarthive.api.security import hash_password
+    from smarthive.security import hash_password
 
     password = sys.stdin.readline().rstrip("\n") if password_stdin else getpass.getpass("Password: ")
     if len(password) < 12:

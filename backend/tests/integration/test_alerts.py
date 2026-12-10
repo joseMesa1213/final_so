@@ -13,8 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from smarthive.alerts.engine import evaluate_all
 from smarthive.api.app import create_app
-from smarthive.api.security import create_access_token
 from smarthive.config import Settings
+from smarthive.security import create_access_token
 from tests.integration.test_api_auth import SECRET, add_user
 
 pytestmark = pytest.mark.integration

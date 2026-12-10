@@ -8,9 +8,9 @@ from uuid import UUID
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy import text
 
-from smarthive.api.deps import Db
 from smarthive.api.live import Hub, Subscriber
-from smarthive.api.security import InvalidToken, decode_access_token
+from smarthive.db.transaction import Transaction
+from smarthive.security import InvalidToken, decode_access_token
 
 router = APIRouter()
 AUTH_TIMEOUT_S = 10
@@ -33,7 +33,7 @@ async def _authenticate(socket: WebSocket) -> tuple[UUID, bool] | None:
             return None
     except (TimeoutError, InvalidToken, KeyError, TypeError, ValueError):
         return None
-    db = Db(socket.app.state.engine)
+    db = Transaction(socket.app.state.engine)
     try:
         found = (
             await db.execute(text("SELECT role FROM users WHERE id = :id"), {"id": claims.user_id})
@@ -51,7 +51,7 @@ async def _visible(socket: WebSocket, user_id: UUID, admin: bool, wanted: Any) -
         ids = [str(UUID(str(h))) for h in wanted[:MAX_HIVES]]
     except ValueError:
         return []
-    db = Db(socket.app.state.engine)
+    db = Transaction(socket.app.state.engine)
     try:
         rows = (await db.execute(_VISIBLE, {"ids": ids, "admin": admin, "me": user_id})).all()
     finally:
