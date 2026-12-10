@@ -6,10 +6,10 @@ Las diapositivas están en `SmartHive-SO.pptx`, con notas del orador en cada una
 |---|---|---|---|
 | **P1** _[nombre]_ | Qué es SmartHive: el problema y la solución | 1 a 4 | apicultura, cliente, alcance |
 | **P2** _[nombre]_ | Cómo funciona y demo en vivo | 5 a 8 | arquitectura, nodo, MQTT, alertas, worker, LISTEN/NOTIFY |
-| **P3** _[nombre]_ | Lo que hizo el equipo original | 9 a 12 | equipo, Scrum, cambio de alcance, estado en que lo recibimos |
-| **P4** _[nombre]_ | El SO en SmartHive y el refactor | 13 a 15 | namespaces, cgroups, IPC, asyncio, WAL, capas, `Executor` |
-| **P5** _[nombre]_ | Resultados y conclusiones | 16 a 18 | mediciones, línea base, Argon2, condición de carrera, limitaciones |
-| Todos | Preguntas | 18 | cada uno, lo suyo |
+| **P3** _[nombre]_ | Lo que hizo el equipo original | 9 y 10 | equipo, Scrum, cambio de alcance, estado en que lo recibimos |
+| **P4** _[nombre]_ | El SO en SmartHive y el refactor | 11 a 13 | namespaces, cgroups, IPC, asyncio, WAL, capas, `Executor` |
+| **P5** _[nombre]_ | Resultados y conclusiones | 14 a 16 | mediciones, línea base, Argon2, condición de carrera, limitaciones |
+| Todos | Preguntas | 16 | cada uno, lo suyo |
 
 Una sola persona maneja el teclado durante la demo. P2 narra.
 
@@ -87,21 +87,13 @@ Decir en voz alta qué es real y qué es simulado (está en la diapositiva). La 
 
 ## Parte 2 · Lo que hizo el equipo original
 
-### P3 · Diapositivas 9 a 12
+### P3 · Diapositivas 9 y 10
 
 **9. El cambio de alcance.**
 
 > SmartHive lo construyó un equipo de seis estudiantes para su curso de desarrollo de software, con un cliente real, trabajando con Scrum en sprints de dos semanas. Sus nombres están en la última diapositiva. La propuesta inicial era muy ambiciosa: predecir la producción de miel, detectar la enjambrazón por el sonido y detectar plagas, con un ESP32 y radio LoRaWAN. En el sprint 2 chocaron con dos realidades. No había datos reales etiquetados, porque los apicultores no registran pesos, cosechas ni audio. Y eran tres sistemas de IA para un semestre. Decidieron entregar una sola capacidad de IA de punta a punta, la detección de plagas, junto con el nodo y el panel.
 
-**10. Cronología.**
-
-> En unas seis semanas pasaron de redefinir el alcance a tener todo funcionando de punta a punta. El repositorio arranca el 6 de octubre, el primer componente integrado fue el ingestor, y después llegaron el backend, el modelo de detección y el panel. A mediados de noviembre ya tenían la demo de un solo comando que acabamos de usar.
-
-**11. En cifras.**
-
-> 132 commits entre tres repositorios, 27 pull requests integrados, 187 pruebas del backend, 87 del nodo y 5 flujos de integración continua. Registraban las horas por persona y por categoría: unas 340 horas entre los sprints 2 y 5. Además de la retrospectiva normal, hacían una sobre el uso de inteligencia artificial.
-
-**12. En qué estado lo recibimos.**
+**10. En qué estado lo recibimos.**
 
 > Lo recibimos como una versión beta que funciona de punta a punta. Quedaban pendientes del lado del hardware: elegir la cámara, medir el modelo en la Pi real, calibrar el peso y detectar el escarabajo, del que no hay datos. El equipo decidió no instalarlo en campo, porque la finca estaba a seis o siete horas, en época de exámenes. A cambio, entregan la documentación para que el cliente lo instale. Nuestro trabajo parte de ese estado, marcado en el repositorio con la etiqueta `base-original`.
 
@@ -109,9 +101,9 @@ Decir en voz alta qué es real y qué es simulado (está en la diapositiva). La 
 
 ## Parte 3 · Nuestro trabajo de Sistemas Operativos
 
-### P4 · Diapositivas 13 a 15
+### P4 · Diapositivas 11 a 13
 
-**13. El sistema operativo dentro de SmartHive.**
+**11. El sistema operativo dentro de SmartHive.**
 
 > Antes de contar lo que cambiamos, mostramos dónde aparece el sistema operativo en el proyecto.
 >
@@ -127,17 +119,17 @@ Decir en voz alta qué es real y qué es simulado (está en la diapositiva). La 
 >
 > **Servicio del sistema.** En la Pi, el nodo corre como servicio de systemd: usuario sin privilegios, límite de memoria de 60 MB en su cgroup y apagado limpio al recibir `SIGTERM`.
 
-**14. Nuestro problema y objetivo.**
+**12. Nuestro problema y objetivo.**
 
 > El proyecto funcionaba, pero el backend era difícil de mantener. Cada archivo de rutas HTTP mezclaba los modelos de datos, las consultas SQL y las reglas del negocio. Había módulos sueltos, y el motor de alertas dependía de la capa HTTP. El profesor nos pidió un refactor con buenas prácticas. Nuestro objetivo: hacerlo **sin cambiar el comportamiento**, y **demostrarlo con mediciones** contra el código original.
 
-**15. Backend: de un archivo a cuatro capas.**
+**13. Backend: de un archivo a cuatro capas.**
 
 > Antes, todo estaba en el mismo archivo. Ahora las dependencias van en un solo sentido. Las rutas solo manejan HTTP. Los servicios tienen las reglas y no conocen HTTP: lanzan errores propios, como `NotFound`, y la capa HTTP los traduce a la misma respuesta 404 de antes. Los repositorios tienen todo el SQL. Y `Executor` es un protocolo que solo dice «algo que ejecuta SQL»: es la **inversión de dependencias**, porque las capas internas dependen de una abstracción y no de la clase HTTP. El archivo de rutas de colmenas pasó de 197 líneas a 58. Lo hicimos en 4 de los 12 recursos: los que tienen más reglas.
 
-### P5 · Diapositivas 16 a 18
+### P5 · Diapositivas 14 a 16
 
-**16. Resultados.**
+**14. Resultados.**
 
 > Tenemos cuatro evidencias de que el refactor no cambió el comportamiento. El esquema OpenAPI completo, con 38 rutas y 39 modelos, es **idéntico byte a byte**: ningún cliente puede notar el cambio. El verificador de punta a punta da **138 de 138**. La RAM total es la misma: 693 contra 692 MiB. Y de paso arreglamos una prueba que fallaba al azar.
 >
@@ -145,13 +137,13 @@ Decir en voz alta qué es real y qué es simulado (está en la diapositiva). La 
 >
 > **Hallazgos.** El verificador del código original falló una vez diciendo que «se perdieron datos». Revisamos los logs del broker y la base de datos: no se perdió nada. El verificador contaba lecturas de un ciclo de 10 s en una ventana de 28 s, y según la fase entraban 3 o 2. Esa vez la tercera quedó fuera por 27 ms. Lo arreglamos ampliando la ventana a 30 s, que siempre contiene 3. La otra prueba fallaba por una **condición de carrera**: las fotos se nombran con UUIDv7, que se ordena por milisegundo, pero dentro de un mismo milisegundo el orden es aleatorio. Antes fallaba 1 de cada 10 veces; ahora pasa 10 de 10.
 
-**17. Conclusiones y limitaciones.**
+**15. Conclusiones y limitaciones.**
 
 > El refactor no cambió el comportamiento. Medir contra una línea base evitó que le atribuyéramos un costo que no tiene. Y las fallas intermitentes que encontramos eran problemas de tiempo: la resolución del reloj y una ventana de medición mal ajustada.
 >
 > Limitaciones: hicimos pocas repeticiones (2 por versión en la tanda controlada), en un portátil con nodos simulados y no en la Raspberry Pi. Pasamos a capas 4 de los 12 recursos, y queda una prueba intermitente cuya causa no confirmamos.
 
-**18. Preguntas.** Agradecer y nombrar al equipo original.
+**16. Preguntas.** Agradecer y nombrar al equipo original.
 
 ---
 

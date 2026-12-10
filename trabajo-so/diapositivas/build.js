@@ -138,7 +138,7 @@ const slide = (master, title, notes) => {
     "P1. Tres partes. Primero, qué es SmartHive y qué hace, con una demo en vivo, para que todos entendamos el sistema. Segundo, quiénes lo construyeron y cómo. Tercero, lo que hicimos nosotros: dónde aparece el sistema operativo, el refactor del backend y las mediciones.");
   const cols = [
     ["1", "¿Qué es SmartHive?", ["El problema del apicultor", "La solución y sus tres piezas", "Cómo viaja un dato", "Demo en vivo"]],
-    ["2", "El equipo original", ["El cambio de alcance", "De la idea a la beta", "El proyecto en cifras", "En qué estado lo recibimos"]],
+    ["2", "El equipo original", ["El cambio de alcance", "En qué estado lo recibimos", "Qué quedó pendiente"]],
     ["3", "Nuestro trabajo de SO", ["Conceptos de SO en SmartHive", "Refactor del backend en capas", "Mediciones contra una línea base", "Conclusiones"]],
   ];
   cols.forEach(([n, t, items], i) => {
@@ -340,72 +340,6 @@ const slide = (master, title, notes) => {
     T(s, bullets(items, { gap: 8 }), { x: x + 0.2, y: 2.1, w: 2.4, h: 2.35, fontSize: 13, valign: "top" });
     if (i < 2) arrow(s, x + 2.8, 2.9, x + 3.15, 2.9, K.amber, 2.25);
   });
-}
-
-// 11 · Cronología
-{
-  const s = slide("CLARO_P2", "De la idea a la versión beta",
-    "P3. En unas seis semanas pasaron de redefinir el alcance a tener todo el flujo funcionando de punta a punta. El repositorio arranca el 6 de octubre; el primer componente integrado fue el ingestor; luego la plataforma del backend, el modelo de detección y el panel. A mediados de noviembre ya tenían la demo de un solo comando que usamos hoy.");
-  const ev = [
-    ["Sprint 2", "Alcance redefinido; backlog de 21 historias de usuario"],
-    ["6 oct", "Repositorio de código y comienzo del sprint 3"],
-    ["13 oct", "Primer PR integrado: el ingestor de telemetría"],
-    ["18 oct", "Backend: API, alertas y tiempo real (17 PR)"],
-    ["23 oct", "Modelo de detección v1 y v2 (YOLO11n)"],
-    ["27 oct", "Panel web en el repositorio"],
-    ["6–8 nov", "Peso, sincronización sin red, fotos y anomalías"],
-    ["15 nov", "Bandeja de alertas y demo de un solo comando"],
-  ];
-  const y0 = 3.1, x0 = 1.2, step = 1.09;
-  s.addShape(pres.shapes.LINE, { x: 0.55, y: y0, w: 8.9, h: 0, line: { color: K.amber, width: 2.5 } });
-  ev.forEach(([d, t], i) => {
-    const cx = x0 + i * step;
-    hex(s, cx - 0.17, y0 - 0.15, 0.34, "", i === ev.length - 1 ? K.rust : K.amber);
-    const up = i % 2 === 0;
-    const bx = cx - 0.85, bw = 1.7;
-    if (up) {
-      T(s, d, { x: bx, y: 1.6, w: bw, h: 0.3, fontSize: 13, bold: true, align: "center", color: K.rust });
-      T(s, t, { x: bx + 0.05, y: 1.92, w: bw - 0.1, h: 0.75, fontSize: 11, align: "center", valign: "top" });
-      s.addShape(pres.shapes.LINE, { x: cx, y: 2.65, w: 0, h: 0.28, line: { color: "D9D1C4", width: 1 } });
-    } else {
-      s.addShape(pres.shapes.LINE, { x: cx, y: y0 + 0.17, w: 0, h: 0.28, line: { color: "D9D1C4", width: 1 } });
-      T(s, d, { x: bx, y: 3.55, w: bw, h: 0.3, fontSize: 13, bold: true, align: "center", color: K.rust });
-      T(s, t, { x: bx + 0.05, y: 3.87, w: bw - 0.1, h: 0.75, fontSize: 11, align: "center", valign: "top" });
-    }
-  });
-}
-
-// 12 · En cifras
-{
-  const s = slide("CLARO_P2", "El proyecto en cifras",
-    "P3. Algunas cifras de la presentación beta del equipo original. 132 commits entre tres repositorios: el principal, el de visión y el del modelo. 27 pull requests integrados. 187 pruebas del backend, más 87 del software del nodo, y 5 flujos de integración continua. Registraban las horas por persona y por categoría: unas 340 horas entre los sprints 2 y 5.");
-  const stats = [
-    ["132", "commits", "en 3 repositorios"],
-    ["27", "pull requests", "integrados en el principal"],
-    ["187", "pruebas del backend", "más 87 del nodo y 5 flujos de CI"],
-    ["≈ 340 h", "de trabajo registradas", "sprints 2 a 5, seis personas"],
-  ];
-  stats.forEach(([n, l, sub], i) => {
-    const x = 0.5 + i * 2.3;
-    card(s, x, 1.2, 2.1, 1.45);
-    T(s, n, { x, y: 1.28, w: 2.1, h: 0.6, fontSize: 28, bold: true, color: K.amber, align: "center", valign: "middle" });
-    T(s, l, { x, y: 1.9, w: 2.1, h: 0.3, fontSize: 12, bold: true, align: "center" });
-    T(s, sub, { x: x + 0.1, y: 2.2, w: 1.9, h: 0.35, fontSize: 10, color: K.taupe, align: "center" });
-  });
-  s.addChart(pres.charts.BAR, [{ name: "Horas", labels: ["Sprint 2", "Sprint 3", "Sprint 4", "Sprint 5"], values: [71, 83.5, 100, 83] }], {
-    x: 0.5, y: 2.85, w: 4.7, h: 2.2, barDir: "col", chartColors: [K.amber],
-    showTitle: true, title: "Horas del equipo por sprint", titleFontSize: 11, titleColor: K.ink, titleFontFace: BODY,
-    showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "General", dataLabelFontSize: 10, dataLabelColor: K.ink, dataLabelFontFace: BODY,
-    catAxisLabelFontSize: 10, catAxisLabelColor: K.taupe, catAxisLabelFontFace: BODY,
-    valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" }, showLegend: false, barGapWidthPct: 60,
-  });
-  card(s, 5.45, 3.0, 4.05, 1.75, K.cream);
-  T(s, "Cómo medían su trabajo", { x: 5.65, y: 3.13, w: 3.7, h: 0.32, fontSize: 13, bold: true });
-  T(s, bullets([
-    "Horas por persona y por categoría: reuniones, investigación, implementación, pruebas",
-    "Burndown y backlog revisados en cada sprint",
-    "Retrospectiva del equipo y otra sobre el uso de IA",
-  ], { gap: 4 }), { x: 5.65, y: 3.5, w: 3.7, h: 1.2, fontSize: 11.5, valign: "top" });
 }
 
 // 13 · Estado en que lo recibimos

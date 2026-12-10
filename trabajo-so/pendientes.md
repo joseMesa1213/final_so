@@ -12,7 +12,7 @@ Lo técnico está terminado y en el repositorio.
 | Mediciones contra la línea base (7 corridas) | Hecho | `trabajo-so/resultados/` |
 | Informe técnico | Hecho | `trabajo-so/INFORME.md` |
 | Guion de la sustentación | Hecho, **falta repartir las partes** | `trabajo-so/GUION.md` |
-| Diapositivas (18): contexto del proyecto, equipo original y nuestro trabajo | Hechas | `trabajo-so/SmartHive-SO.pptx` (generador en `trabajo-so/diapositivas/`) |
+| Diapositivas (16): contexto del proyecto, equipo original y nuestro trabajo | Hechas | `trabajo-so/SmartHive-SO.pptx` (generador en `trabajo-so/diapositivas/`) |
 | GitHub Actions | Pasan | pestaña *Actions* del repositorio |
 
 ## Lo que falta (lo hace el equipo)
@@ -29,10 +29,10 @@ Lo técnico está terminado y en el repositorio.
 |---|---|---|
 | P1 | 1–4 | Qué es SmartHive: el problema y la solución |
 | P2 | 5–8 | Cómo funciona y demo en vivo |
-| P3 | 9–12 | Lo que hizo el equipo original |
-| P4 | 13–15 | El SO dentro de SmartHive y el refactor |
-| P5 | 16–18 | Resultados y conclusiones |
-| Todos | 18 | Preguntas (cada uno responde las de su parte) |
+| P3 | 9–10 | Lo que hizo el equipo original |
+| P4 | 11–13 | El SO dentro de SmartHive y el refactor |
+| P5 | 14–16 | Resultados y conclusiones |
+| Todos | 16 | Preguntas (cada uno responde las de su parte) |
 
 ### 2. Ensayo
 
