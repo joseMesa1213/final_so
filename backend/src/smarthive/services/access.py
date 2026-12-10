@@ -19,3 +19,8 @@ async def hive(db: Executor, caller: Caller, hive_id: UUID) -> UUID:
     if not await repo.hive_visible(db, hive_id, admin=is_admin(caller), owner_id=caller.id):
         raise NotFound("Hive not found")
     return hive_id
+
+
+async def hives(db: Executor, caller: Caller, hive_ids: list[UUID]) -> list[UUID]:
+    """The hives among `hive_ids` the caller may see. The others are dropped without saying why."""
+    return await repo.visible_hives(db, hive_ids, admin=is_admin(caller), owner_id=caller.id)
