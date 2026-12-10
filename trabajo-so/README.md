@@ -7,8 +7,7 @@ Este repositorio es una **copia de trabajo** de [SmartHive](https://github.com/e
 ## Objetivo
 
 1. **Refactor del backend** (`backend/src/smarthive`) para aplicar buenas prácticas, sin cambiar el comportamiento.
-2. **Completar lo que faltaba** para que el sistema se pueda reproducir y demostrar en Linux con Podman sin privilegios y SELinux activo.
-3. **Medir** el sistema antes y después, y comparar.
+2. **Medir** el sistema antes y después, contra una línea base (el código original), para demostrar que el comportamiento y el consumo no cambian.
 
 ## Qué hicimos
 
@@ -17,7 +16,6 @@ Este repositorio es una **copia de trabajo** de [SmartHive](https://github.com/e
 | `13c8844` | Los seis módulos sueltos de la raíz del paquete pasan a `demo/`, `jobs/` y `media/` |
 | `3ea399c` | Apiarios y colmenas: capas `schemas/` → `services/` → `repositories/`, con rutas solo HTTP |
 | `e087d18` | Alertas y nodos en capas; errores de servicio sin HTTP; el motor de alertas deja de depender de la capa API |
-| `cca8cc0` | Opción `z` de SELinux en los montajes de la demo, `infra/` y las pruebas |
 | `7dce6db` | Arreglo de la condición de carrera de `test_node_images` (UUIDv7 en el mismo milisegundo) |
 
 ### Arquitectura del backend después del refactor
@@ -40,12 +38,12 @@ Las dependencias van en un solo sentido: `routes → services → repositories �
 | Concepto | Dónde aparece |
 |---|---|
 | Procesos aislados, *namespaces* y *cgroups* | Cada servicio de `demo/docker-compose.yml` es un contenedor; sus límites y consumo se leen de su cgroup (`podman stats`) |
-| Control de acceso obligatorio (SELinux) | Los contenedores corren en el dominio `container_t` y solo pueden leer archivos con la etiqueta `container_file_t` (de ahí la opción `z`) |
 | Contenedores sin privilegios (rootless) | Podman corre como usuario normal; el socket está en `$XDG_RUNTIME_DIR` |
 | Señales y apagado limpio | El nodo atiende `SIGTERM` y vacía su cola antes de salir (`edge/raspberry/pi_node`) |
 | Servicios del sistema | Unidad systemd del nodo con `MemoryMax`, `Restart=always` y `RuntimeDirectory` en RAM |
 | Persistencia y E/S | Cola local en SQLite (*outbox*) que sobrevive a reinicios; `tmpfs` para no desgastar la microSD |
 | Tiempo y orden de eventos | Condición de carrera por la resolución de milisegundos de UUIDv7; reloj sin RTC en la Pi |
+| Comunicación entre procesos | MQTT entre el nodo y el servidor; LISTEN/NOTIFY de PostgreSQL entre el ingestor y el worker |
 | Concurrencia | `asyncio` en el backend, una transacción por petición, hilos de onnxruntime, cliente MQTT |
 | Drivers y kernel | El sensor DHT11 se lee con el driver IIO del kernel (sysfs) |
 
@@ -119,4 +117,4 @@ python3 trabajo-so/scripts/agrupar.py base=base-2,base-3 final=final-2,final-3  
 - Informe técnico: [`INFORME.md`](INFORME.md)
 - Guion de la sustentación: [`GUION.md`](GUION.md)
 - Datos y comparación completa: [`resultados/README.md`](resultados/README.md)
-- Diapositivas: [`SmartHive-SO.pptx`](SmartHive-SO.pptx)
+- Diapositivas: [`SmartHive-SO.pptx`](SmartHive-SO.pptx), generadas con [`diapositivas/build.js`](diapositivas/build.js) (`npm install && npm run build`)

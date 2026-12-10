@@ -15,7 +15,7 @@ Comparamos el sistema **antes** del refactor del backend (`base`, etiqueta git `
    - mientras tanto, muestrea cada 5 s la CPU y la memoria de cada contenedor con `podman stats`. Los valores vienen de los **cgroups** de cada contenedor.
 4. **Resumen:** `python3 trabajo-so/scripts/resumir.py base refactor`.
 
-Entorno: Fedora 44 (kernel 7.2), Podman 5.8 rootless con SELinux en modo Enforcing, 16 CPU, 30 GiB de RAM, Python 3.14.
+Entorno: Fedora 44 (kernel 7.2), Podman 5.8 rootless, 16 CPU, 30 GiB de RAM, Python 3.14.
 
 ## Primera comparación (una corrida por versión)
 
@@ -27,10 +27,7 @@ Entorno: Fedora 44 (kernel 7.2), Podman 5.8 rootless con SELinux en modo Enforci
 | ruff y formato | sin errores | sin errores |
 | mypy --strict | sin errores (101 archivos) | sin errores (121 archivos) |
 | Pruebas unitarias | 113/113 | 113/113 |
-| Pruebas de integración | 112 pasan, 1 omitida, 11 fallan | 113 pasan, 1 omitida, 10 fallan |
 | `verify` de punta a punta | **138/138** (416 s) | **138/138** (413 s) |
-
-Las 10 fallas comunes son de SELinux: el contenedor de mosquitto no puede leer los archivos montados desde el host. La falla número 11 de la línea base es una prueba intermitente que no depende del refactor. Las dos se explican en [Hallazgos](#hallazgos).
 
 ### Recursos por contenedor (cgroups, durante `verify`)
 
@@ -82,7 +79,7 @@ Por eso varían mucho entre corridas: en una corrida de la línea base del 2026-
 Para no depender de una sola corrida, se hicieron 4 más con `trabajo-so/scripts/corrida.sh`. Cada una parte de un stack limpio, espera 300 s tras quedar sana la API y luego corre `verify`. Se intercalaron versiones para que una deriva de la máquina no favoreciera a ninguna: `base-2`, `final-2`, `base-3`, `final-3`.
 
 - **Original** (código `base-original`): `base`, `base-2`, `base-3`.
-- **Nuevo** (backend refactorizado): `refactor`, `final`, `final-2`, `final-3`. `final` difiere de `refactor` solo en la opción `z` y en la prueba arreglada; el backend es el mismo.
+- **Nuevo** (backend refactorizado): `refactor`, `final`, `final-2`, `final-3`. `final` tiene el mismo backend que `refactor`: solo cambian archivos fuera del backend (configuración de la demo y una prueba arreglada).
 
 Comparación: `python3 trabajo-so/scripts/agrupar.py original=base,base-2,base-3 nuevo=refactor,final,final-2,final-3`.
 
@@ -129,45 +126,26 @@ El código del simulador es idéntico en las dos versiones, así que lo que camb
 
 Lo reportamos como **diferencia observada, no concluyente**: habría que hacer más repeticiones para confirmarla o descartarla.
 
-## Después del paso 4: SELinux y condición de carrera
+## Condición de carrera
 
-Dos arreglos fuera del refactor (commits `cca8cc0` y `7dce6db`):
+Un arreglo fuera del refactor (commit `7dce6db`):
 
-| | base | refactor | paso 4 |
+| | base | refactor | final |
 |---|---|---|---|
-| Pruebas de integración | 112 pasan, 11 fallan | 113 pasan, 10 fallan | **123 pasan, 0 fallan** (1 omitida) |
-| Duración de la batería de integración | 296 s | 296 s | **80 s** |
 | `test_node_images` (10 corridas) | falla al azar (1 de 10; 2 de 2 en la línea base) | — | 10 de 10 |
-| Demo en un clon nuevo con SELinux | mosquitto y caddy en bucle de reinicios; hace falta `chcon` a mano | igual | arranca sola |
 
-**Prueba final de reproducibilidad (`final/`):** se devolvieron las etiquetas por defecto a los archivos (`restorecon -F`) y se levantó la demo desde cero (`down -v`, `up -d`), sin ningún arreglo manual. Todos los servicios arrancaron y `verify` dio **138/138**. La suma de los picos de RAM fue de 708 MiB, igual que en `refactor`.
-
-La batería tardaba 296 s porque cada una de las pruebas del broker esperaba 120 s a un mosquitto que nunca arrancaba. Con la opción `z`, el motor de contenedores reetiqueta los archivos montados como `container_file_t` y el broker los puede leer.
-
-**Cómo se reprodujo el problema y su arreglo:**
-
-```text
-$ restorecon -F infra/caddy/Caddyfile infra/mosquitto/mosquitto.conf infra/mosquitto/acl
-$ ls -Z ...                           -> user_home_t   (como en un clon recién descargado)
-$ docker compose up -d                (sin la opción z)
-caddy      | reading config from file: open /etc/caddy/Caddyfile: permission denied
-mosquitto  | Error: Unable to open config file '/mosquitto/config/mosquitto.conf'.   -> Exited (3)
-$ docker compose up -d                (con :ro,z en los montajes)
-$ ls -Z ...                           -> container_file_t, puesto por el motor
-caddy: Up, mosquitto: Up, dashboard HTTP 200
-```
+La explicación está en [Hallazgos](#hallazgos).
 
 ## Hallazgos
 
-1. **SELinux y montajes de contenedores.** Con Podman rootless y SELinux en modo Enforcing, los archivos del repositorio tienen la etiqueta `user_home_t` y los temporales `user_tmp_t`. Un contenedor (con el dominio `container_t`) no puede leer ninguno de los dos. Esto afectaba a mosquitto y caddy en la demo y a 10 pruebas de integración. En el CI del proyecto (Ubuntu, sin SELinux) no se nota. **Arreglado** con la opción `z` (ver arriba).
-2. **Condición de carrera en `test_node_images`.**
+1. **Condición de carrera en `test_node_images`.**
    - La cámara simulada nombra cada cuadro con un **UUIDv7**, que se ordena por milisegundo, pero dentro del mismo milisegundo el orden es aleatorio.
    - La prueba toma dos fotos seguidas (avispón y abejas) en el mismo milisegundo, y el filtro las procesa en orden de nombre.
    - Más o menos la mitad de las veces procesa primero la de abejas. Como todavía no se había guardado ninguna foto, la marca `periodic` en lugar de `sample`, y la prueba falla.
    - Falló en la línea base y pasó después del refactor sin que se tocara ese código.
    - **Arreglado**: cada foto se procesa antes de tomar la siguiente.
-3. **Prueba dependiente de la hora en `test_anomalies`.** Fija `NOW = datetime.now()` al importar el archivo, mientras partes del sistema usan `now()` de la base de datos. Falló 1 de 10 veces, igual en la base y en el refactor. **Sin arreglar**: no se capturó el error de esa corrida y no se quiso adivinar la causa.
-4. **Comprobación intermitente del propio verificador.** En `base-2` (código original), `verify` dio 137/138: «ingestor restarted: the broker kept its queue, nothing was lost (0 readings)». **No se perdieron datos.** Lo confirman los logs de mosquitto y la base de datos:
+2. **Prueba dependiente de la hora en `test_anomalies`.** Fija `NOW = datetime.now()` al importar el archivo, mientras partes del sistema usan `now()` de la base de datos. Falló 1 de 10 veces, igual en la base y en el refactor. **Sin arreglar**: no se capturó el error de esa corrida y no se quiso adivinar la causa.
+3. **Comprobación intermitente del propio verificador.** En `base-2` (código original), `verify` dio 137/138: «ingestor restarted: the broker kept its queue, nothing was lost (0 readings)». **No se perdieron datos.** Lo confirman los logs de mosquitto y la base de datos:
    - mosquitto guardó su base al detenerse y restauró la sesión persistente del ingestor (`Restored 1 clients`, `CONNACK (1, 0)`, es decir, sesión presente);
    - el broker le entregó al ingestor, al volver, las 4 publicaciones que hicieron los nodos mientras estuvo caído;
    - esas lecturas están en la base de datos.
@@ -177,7 +155,7 @@ caddy: Up, mosquitto: Up, dashboard HTTP 200
    A eso se sumó que el ingestor reconectó al broker 18 s tarde, porque su espera exponencial ya iba en el máximo (30 s), y `verify` lo detuvo 2 s después.
 
    **Arreglo (después de las 7 corridas, para no cambiar el instrumento a mitad de la comparación):** la ventana pasa a 30 s (`t1+3 s` a `t1+33 s`) y se siguen exigiendo 3 lecturas. Con lecturas cada 10 s, una ventana de 30 s contiene 3 sin importar la fase, así que la comprobación no se relaja: solo deja de depender del azar. Corrida de control con el arreglo, desde cero: `verify-30s`, **138/138** («3 readings from 30 s while it was down»).
-5. **Dependencia invertida en el original.** El motor de alertas (`alerts/store.py`) importaba `Db` de la capa HTTP (`api.deps`). Tras el refactor depende solo del protocolo `Executor`.
+4. **Dependencia invertida en el original.** El motor de alertas (`alerts/store.py`) importaba `Db` de la capa HTTP (`api.deps`). Tras el refactor depende solo del protocolo `Executor`.
 
 ## Limitaciones
 

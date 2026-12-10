@@ -15,8 +15,6 @@ infra/
 ```
 
 The MQTT payload contracts are Pydantic models in `backend/src/smarthive/contracts/`. The TimescaleDB extension and the schema are created by the Alembic migrations (`smarthive migrate`).
-
-On hosts with SELinux (Fedora, RHEL) the bind mounts carry the `z` option, so the engine relabels the config files and the containers may read them.
 ```
 
 ## Running the stack
