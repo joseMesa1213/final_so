@@ -1,40 +1,21 @@
-"""Login, refresh and logout. The access token is a 15-minute JWT; the refresh token is opaque and lives
-in an HttpOnly cookie. Only its hash is stored, it is rotated on every use, and a token used twice means
-it leaked, so every session of that user is closed."""
+"""Login, refresh and logout over HTTP: the refresh token travels in an HttpOnly cookie that the browser
+sends to these endpoints only, and failed logins are rate-limited per client address. The rules of the
+sessions themselves are in smarthive.services.auth."""
 
-from datetime import UTC, datetime, timedelta
 from typing import Annotated
-from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Cookie, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
-from sqlalchemy import text
 
 from smarthive.api.deps import Config, Conn
 from smarthive.api.errors import Problem, problem_response
 from smarthive.config import Settings
-from smarthive.db.executor import Executor
-from smarthive.security import (
-    create_access_token,
-    hash_refresh_token,
-    new_refresh_token,
-    verify_password,
-)
+from smarthive.schemas.auth import LoginRequest, TokenResponse
+from smarthive.services import auth as service
+from smarthive.services.errors import Unauthorized
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 COOKIE = "refresh_token"
-
-
-class LoginRequest(BaseModel):
-    email: Annotated[str, Field(min_length=3, max_length=254)]
-    password: Annotated[str, Field(min_length=1, max_length=1024)]
-
-
-class TokenResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    expires_in: int
 
 
 def _set_cookie(response: Response, settings: Settings, token: str) -> None:
@@ -55,25 +36,11 @@ def _clear_cookie(response: Response, settings: Settings) -> None:
     )
 
 
-async def _issue(conn: Executor, settings: Settings, user_id: UUID, role: str) -> tuple[JSONResponse, UUID]:
-    token, digest = new_refresh_token()
-    token_id = uuid4()
-    await conn.execute(
-        text("INSERT INTO refresh_tokens (id, user_id, token_hash, expires_at) VALUES (:id, :u, :h, :exp)"),
-        {
-            "id": token_id,
-            "u": user_id,
-            "h": digest,
-            "exp": datetime.now(UTC) + timedelta(days=settings.refresh_token_days),
-        },
-    )
-    body = TokenResponse(
-        access_token=create_access_token(settings.jwt_secret, user_id, role, settings.access_token_minutes),
-        expires_in=settings.access_token_minutes * 60,
-    )
+def _tokens(session: service.Session, settings: Settings) -> JSONResponse:
+    body = TokenResponse(access_token=session.access_token, expires_in=session.expires_in)
     response = JSONResponse(body.model_dump())
-    _set_cookie(response, settings, token)
-    return response, token_id
+    _set_cookie(response, settings, session.refresh_token)
+    return response
 
 
 def _client(request: Request) -> str:
@@ -91,69 +58,33 @@ async def login(body: LoginRequest, request: Request, conn: Conn, settings: Conf
             "Try again later.",
             headers={"Retry-After": str(limiter.retry_after(client))},
         )
-    row = (
-        await conn.execute(
-            text("SELECT id, password_hash, role FROM users WHERE email = :email"), {"email": body.email}
-        )
-    ).first()
-    # one answer for "no such user" and "wrong password", and the same amount of hashing work for both
-    if not verify_password(body.password, row.password_hash if row else None) or row is None:
+    try:
+        session = await service.login(conn, settings, body.email, body.password)
+    except Unauthorized:
         limiter.fail(client)
-        return problem_response(401, "Invalid email or password")
+        raise
     limiter.reset(client)
-    response, _ = await _issue(conn, settings, row.id, row.role)
-    return response
+    return _tokens(session, settings)
 
 
 @router.post("/refresh", response_model=TokenResponse, summary="Trade the refresh cookie for new tokens")
 async def refresh(
     conn: Conn, settings: Config, refresh_token: Annotated[str | None, Cookie(alias=COOKIE)] = None
 ) -> Response:
-    # Failures return a response instead of raising: raising rolls the transaction back, and the
-    # revocation after a reused token has to be committed.
-    def rejected() -> Response:
+    session = await service.refresh(conn, settings, refresh_token)
+    if session is None:
+        # returned, not raised, so that a revocation done by the service is committed
         response = problem_response(401, "Invalid or expired refresh token")
         _clear_cookie(response, settings)
         return response
-
-    if not refresh_token:
-        return rejected()
-    row = (
-        await conn.execute(
-            text(
-                "SELECT t.id, t.user_id, t.expires_at, t.revoked_at, u.role FROM refresh_tokens t "
-                "JOIN users u ON u.id = t.user_id WHERE t.token_hash = :h FOR UPDATE OF t"
-            ),
-            {"h": hash_refresh_token(refresh_token)},
-        )
-    ).first()
-    if row is None:
-        return rejected()
-    if row.revoked_at is not None:
-        await conn.execute(
-            text("UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = :u AND revoked_at IS NULL"),
-            {"u": row.user_id},
-        )
-        return rejected()
-    if row.expires_at <= datetime.now(UTC):
-        return rejected()
-    response, new_id = await _issue(conn, settings, row.user_id, row.role)
-    await conn.execute(
-        text("UPDATE refresh_tokens SET revoked_at = now(), replaced_by = :n WHERE id = :id"),
-        {"n": new_id, "id": row.id},
-    )
-    return response
+    return _tokens(session, settings)
 
 
 @router.post("/logout", status_code=204, summary="Close this session")
 async def logout(
     conn: Conn, settings: Config, refresh_token: Annotated[str | None, Cookie(alias=COOKIE)] = None
 ) -> Response:
-    if refresh_token:
-        await conn.execute(
-            text("UPDATE refresh_tokens SET revoked_at = now() WHERE token_hash = :h AND revoked_at IS NULL"),
-            {"h": hash_refresh_token(refresh_token)},
-        )
+    await service.logout(conn, refresh_token)
     response = Response(status_code=204)
     _clear_cookie(response, settings)
     return response

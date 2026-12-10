@@ -1,5 +1,5 @@
 """Why a service refused an operation, without HTTP in it. `smarthive.api.errors` turns each one into a
-problem document (403, 404, 409, 413, 415 or 422) with the same title and detail."""
+problem document (401, 403, 404, 409, 413, 415 or 422) with the same title and detail."""
 
 
 class ServiceError(Exception):
@@ -7,6 +7,10 @@ class ServiceError(Exception):
         super().__init__(title)
         self.title = title
         self.detail = detail
+
+
+class Unauthorized(ServiceError):
+    """The credentials are wrong or no longer valid."""
 
 
 class Forbidden(ServiceError):

@@ -30,3 +30,12 @@ async def settings(db: Executor, user_id: UUID) -> Row[Any]:
     return (
         await db.execute(text(f"SELECT {', '.join(SETTINGS)} FROM users WHERE id = :id"), {"id": user_id})
     ).one()
+
+
+async def credentials(db: Executor, email: str) -> Row[Any] | None:
+    """id, password_hash and role of the account with this e-mail."""
+    return (
+        await db.execute(
+            text("SELECT id, password_hash, role FROM users WHERE email = :email"), {"email": email}
+        )
+    ).first()

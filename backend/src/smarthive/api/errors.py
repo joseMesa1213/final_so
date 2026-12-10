@@ -15,12 +15,14 @@ from smarthive.services.errors import (
     NotFound,
     ServiceError,
     TooLarge,
+    Unauthorized,
     UnsupportedMedia,
 )
 
 log = logging.getLogger("smarthive.api")
 MEDIA_TYPE = "application/problem+json"
 _SERVICE_STATUS: dict[type[ServiceError], int] = {
+    Unauthorized: 401,
     Forbidden: 403,
     NotFound: 404,
     Conflict: 409,
