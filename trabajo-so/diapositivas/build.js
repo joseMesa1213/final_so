@@ -405,8 +405,8 @@ const slide = (master, title, notes) => {
 // 15 · Problema y objetivo
 {
   const s = slide("CLARO_P3", "Nuestro problema y objetivo",
-    "P4. El proyecto funcionaba, pero el backend era difícil de mantener: cada archivo de rutas HTTP mezclaba los modelos de datos, el SQL y las reglas del negocio; había módulos sueltos, y el motor de alertas dependía de la capa HTTP. El profesor nos pidió un refactor con buenas prácticas. Nuestro objetivo: hacerlo sin cambiar el comportamiento, y demostrarlo midiendo contra el código original.");
-  card(s, 0.5, 1.25, 4.3, 3.3);
+    "P4. El proyecto funcionaba, pero el backend era difícil de mantener: cada archivo de rutas HTTP mezclaba los modelos de datos, el SQL y las reglas del negocio; había módulos sueltos, y el motor de alertas dependía de la capa HTTP. Nuestro objetivo: hacerlo sin cambiar el comportamiento, y demostrarlo midiendo contra el código original.");
+  card(s, 0.5, 1.25, 4.3, 2.75);
   hex(s, 0.75, 1.5, 0.55, "!", K.rust, K.white, 16);
   T(s, "Mantenibilidad", { x: 1.45, y: 1.5, w: 3.2, h: 0.48, fontSize: 16, bold: true, valign: "middle" });
   T(s, bullets([
@@ -414,7 +414,6 @@ const slide = (master, title, notes) => {
     "Seis módulos sueltos en la raíz del paquete",
     "El motor de alertas dependía de la capa HTTP",
   ], { gap: 8 }), { x: 0.75, y: 2.2, w: 3.85, h: 1.6, fontSize: 12.5, valign: "top" });
-  T(s, "El profesor pidió un refactor del backend con buenas prácticas.", { x: 0.75, y: 3.85, w: 3.85, h: 0.5, fontSize: 11.5, italic: true, color: K.taupe });
   T(s, "Objetivo", { x: 5.2, y: 1.25, w: 4, h: 0.4, fontSize: 16, bold: true, color: K.amber });
   const goals = [
     "Refactorizar el backend con buenas prácticas sin cambiar su comportamiento",

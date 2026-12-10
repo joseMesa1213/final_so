@@ -121,7 +121,7 @@ Decir en voz alta qué es real y qué es simulado (está en la diapositiva). La 
 
 **12. Nuestro problema y objetivo.**
 
-> El proyecto funcionaba, pero el backend era difícil de mantener. Cada archivo de rutas HTTP mezclaba los modelos de datos, las consultas SQL y las reglas del negocio. Había módulos sueltos, y el motor de alertas dependía de la capa HTTP. El profesor nos pidió un refactor con buenas prácticas. Nuestro objetivo: hacerlo **sin cambiar el comportamiento**, y **demostrarlo con mediciones** contra el código original.
+> El proyecto funcionaba, pero el backend era difícil de mantener. Cada archivo de rutas HTTP mezclaba los modelos de datos, las consultas SQL y las reglas del negocio. Había módulos sueltos, y el motor de alertas dependía de la capa HTTP. Nuestro objetivo: hacerlo **sin cambiar el comportamiento**, y **demostrarlo con mediciones** contra el código original.
 
 **13. Backend: de un archivo a cuatro capas.**
 
